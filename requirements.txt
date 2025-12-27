@@ -2,7 +2,7 @@ gradio
 pandas
 nltk
 scikit-learn
-matplotlib
-seaborn
-wordcloud
+spacy
 requests
+wordcloud
+matplotlib
