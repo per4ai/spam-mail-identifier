@@ -352,11 +352,14 @@ class SpamClassifier:
         ham_df['Sentiment Score'] = ham_df['text'].apply(lambda x: self.get_sentiment(x)['score'])
         ham_df['Sentiment Label'] = ham_df['text'].apply(lambda x: self.get_sentiment(x)['label'])
         
+        # Combine Label and Score into one column
+        ham_df['Sentiment'] = ham_df.apply(lambda row: f"{row['Sentiment Label']} ({row['Sentiment Score']:.2f})", axis=1)
+        
         # Create a Snippet/Summary column (First 100 chars)
         ham_df['Summary Preview'] = ham_df['text'].apply(lambda x: str(x)[:100] + "..." if len(str(x)) > 100 else str(x))
         
         # Reorder columns for the view
-        routing_view = ham_df[['text', 'Summary Preview', 'Suggested Department', 'Lexical Diversity', 'Word Count', 'Sentiment Label', 'Sentiment Score']].head(20)
+        routing_view = ham_df[['text', 'Summary Preview', 'Suggested Department', 'Lexical Diversity', 'Word Count', 'Sentiment']].head(20)
 
         # 6. Department Quality Diagram
         dept_stats = ham_df.groupby('Suggested Department')['Lexical Diversity'].mean()

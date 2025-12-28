@@ -138,12 +138,7 @@ def use_example(evt: gr.SelectData):
 def select_routing_email(df, evt: gr.SelectData):
     # evt.index is [row, col]
     row_idx = evt.index[0]
-    # Get text from first column (Email Snippet) - which is now 'text' (hidden) or 'Summary Preview'
-    # The dataframe passed here is the one displayed.
-    # If we display 'Summary Preview' as the second column (index 1), we need to be careful.
-    # But wait, the dataframe in `load_monitoring` returns:
-    # ['text', 'Summary Preview', 'Suggested Department', ...]
-    # So column 0 is still the full text.
+    # Get text from first column (Email Snippet)
     text = df.iloc[row_idx, 0]
     return text, gr.Tabs(selected="tab_analysis")
 
@@ -192,6 +187,11 @@ def main():
     /* Generic catch-all for image tool buttons if specific classes fail */
     .gradio-image button {
         display: none !important;
+    }
+    
+    /* Top-align text in dataframe cells */
+    tbody td {
+        vertical-align: top !important;
     }
     """
 
@@ -355,7 +355,7 @@ def main():
                 sent_plot = gr.Plot(label="Average Sentiment Score")
 
                 gr.Markdown("#### Routed Emails (Click to Analyze)")
-                routing_output = gr.Dataframe(headers=["Email Snippet", "Summary Preview", "Suggested Department", "Lexical Diversity", "Word Count", "Sentiment Label", "Sentiment Score"], wrap=True)
+                routing_output = gr.Dataframe(headers=["Email Snippet", "Summary Preview", "Suggested Department", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
                 
                 monitor_btn.click(
                     fn=load_monitoring,
