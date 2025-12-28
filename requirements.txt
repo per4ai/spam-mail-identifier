@@ -6,3 +6,4 @@ spacy
 requests
 wordcloud
 matplotlib
+seaborn

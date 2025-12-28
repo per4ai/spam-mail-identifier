@@ -2,15 +2,20 @@ import pandas as pd
 import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
+from nltk.sentiment import SentimentIntensityAnalyzer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, precision_score, recall_score, f1_score
 import string
 import os
 import spacy
 from wordcloud import WordCloud
 from collections import Counter
+import matplotlib.pyplot as plt
+from nltk.probability import FreqDist
+import seaborn as sns
+import ssl
 
 class SpamClassifier:
     def __init__(self, data_path='data/emails.csv'):
@@ -28,6 +33,9 @@ class SpamClassifier:
         }
         self._prepare_nltk()
         
+        # Initialize Sentiment Analyzer
+        self.sia = SentimentIntensityAnalyzer()
+        
         # Load Spacy model for NER
         try:
             self.nlp = spacy.load("en_core_web_sm")
@@ -43,14 +51,44 @@ class SpamClassifier:
             print(f"Warning: Data file not found at {self.data_path}. Model not trained.")
 
     def _prepare_nltk(self):
+        # Bypass SSL verification for NLTK downloads
+        try:
+            _create_unverified_https_context = ssl._create_unverified_context
+        except AttributeError:
+            pass
+        else:
+            ssl._create_default_https_context = _create_unverified_https_context
+
+        # Check and download punkt
         try:
             nltk.data.find('tokenizers/punkt')
-            nltk.data.find('tokenizers/punkt_tab/english/')
+        except LookupError:
+            print("Downloading punkt...")
+            nltk.download('punkt')
+            
+        # Check and download punkt_tab (needed for newer nltk versions)
+        try:
+            nltk.data.find('tokenizers/punkt_tab')
+        except LookupError:
+            try:
+                print("Downloading punkt_tab...")
+                nltk.download('punkt_tab')
+            except Exception:
+                pass # Might fail on older NLTK versions, which is fine
+
+        # Check and download stopwords
+        try:
             nltk.data.find('corpora/stopwords')
         except LookupError:
-            nltk.download('punkt')
-            nltk.download('punkt_tab/english/')
+            print("Downloading stopwords...")
             nltk.download('stopwords')
+
+        # Check and download vader_lexicon
+        try:
+            nltk.data.find('sentiment/vader_lexicon.zip')
+        except LookupError:
+            print("Downloading vader_lexicon...")
+            nltk.download('vader_lexicon')
         
         self.stop_words = set(stopwords.words('english'))
         self.stop_words.update(['subject', 'enron', 'ect'])
@@ -86,6 +124,27 @@ class SpamClassifier:
             if ent.text not in entities[ent.label_]:
                 entities[ent.label_].append(ent.text)
         return entities
+
+    def get_sentiment(self, text):
+        """
+        Analyzes the sentiment of the text using NLTK VADER.
+        Returns a dictionary with scores and a label.
+        """
+        scores = self.sia.polarity_scores(str(text))
+        compound = scores['compound']
+        
+        if compound >= 0.05:
+            label = "Positive"
+        elif compound <= -0.05:
+            label = "Negative"
+        else:
+            label = "Neutral"
+            
+        return {
+            "label": label,
+            "score": compound,
+            "details": scores
+        }
 
     def train(self):
         print("Loading data...")
@@ -155,7 +214,7 @@ class SpamClassifier:
 
     def predict(self, text):
         if not hasattr(self.model, 'classes_'):
-             return "Model not trained", {}
+             return "Model not trained", {}, {}
 
         processed_text = self.preprocess_text(text)
         vectorized_text = self.vectorizer.transform([processed_text])
@@ -163,22 +222,29 @@ class SpamClassifier:
         
         # Extract entities for display
         entities = self.extract_entities(text)
+        
+        # Analyze sentiment
+        sentiment = self.get_sentiment(text)
 
-        return ("Spam" if prediction == 1 else "Not Spam"), entities
+        return ("Spam" if prediction == 1 else "Not Spam"), entities, sentiment
 
     def get_diagnostics(self):
         if self.test_results is None:
-            return "Model not trained or no test data available.", pd.DataFrame(), pd.DataFrame()
+            return "Model not trained or no test data available.", None, pd.DataFrame(), pd.DataFrame()
             
         y_true = self.test_results['actual']
         y_pred = self.test_results['predicted']
         
         # Calculate confusion matrix (Assuming 0=Ham, 1=Spam)
-        tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+        cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
+        tn, fp, fn, tp = cm.ravel()
         
         stats = (
             f"Total Test Samples: {len(self.test_results)}\n"
-            f"Accuracy: {accuracy_score(y_true, y_pred):.2%}\n\n"
+            f"Accuracy: {accuracy_score(y_true, y_pred):.4f}\n"
+            f"Precision: {precision_score(y_true, y_pred):.4f}\n"
+            f"Recall: {recall_score(y_true, y_pred):.4f}\n"
+            f"F1-Score: {f1_score(y_true, y_pred):.4f}\n\n"
             f"Confusion Matrix:\n"
             f"- True Negatives (Ham correctly identified): {tn}\n"
             f"- False Positives (Ham wrongly marked as Spam): {fp}\n"
@@ -186,18 +252,36 @@ class SpamClassifier:
             f"- True Positives (Spam correctly identified): {tp}"
         )
         
+        # Create Seaborn Heatmap
+        fig_cm, ax_cm = plt.subplots(figsize=(8, 6))
+        sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=['Ham', 'Spam'], yticklabels=['Ham', 'Spam'], ax=ax_cm)
+        ax_cm.set_xlabel('Predicted Label')
+        ax_cm.set_ylabel('True Label')
+        ax_cm.set_title('Confusion Matrix')
+        plt.tight_layout()
+        
         # Filter misclassified examples
         fp_df = self.test_results[(self.test_results['actual'] == 0) & (self.test_results['predicted'] == 1)]
         fn_df = self.test_results[(self.test_results['actual'] == 1) & (self.test_results['predicted'] == 0)]
         
-        return stats, fp_df[['text']], fn_df[['text']]
+        return stats, fig_cm, fp_df[['text']], fn_df[['text']]
 
-    def _route_email(self, text):
+    def route_email(self, text):
+        """
+        Public method to route an email based on keywords.
+        Returns department name and the list of keywords found.
+        """
         text = str(text).lower()
+        found_keywords = []
+        
+        # Check all departments
         for dept, keywords in self.routing_rules.items():
-            if any(k in text for k in keywords):
-                return dept
-        return "General Operations"
+            matches = [k for k in keywords if k in text]
+            if matches:
+                found_keywords.extend(matches)
+                return dept, found_keywords
+                
+        return "General Operations", []
 
     def get_routing_rules_df(self):
         data = []
@@ -206,23 +290,46 @@ class SpamClassifier:
         data.append({"Department": "General Operations", "Keywords": "No matches found"})
         return pd.DataFrame(data)
 
+    def _calculate_quality(self, text):
+        if not isinstance(text, str) or not text:
+            return 0.0, 0
+        tokens = text.lower().split()
+        if not tokens:
+            return 0.0, 0
+        ttr = len(set(tokens)) / len(tokens)
+        return round(ttr, 2), len(tokens)
+
     def get_global_stats(self):
         """
         Generates insights for the Monitoring tab:
-        1. Top 50 most frequent tokens.
+        1. Top 50 most frequent tokens (Plot).
         2. WordCloud image.
         3. Ham email routing (Categorization).
-        4. Entity distribution (Sampled).
+        4. Entity distribution (Sampled) - Now a Plot.
         5. Routing Rules DataFrame.
+        6. Department Quality Diagram (Matplotlib Figure).
+        7. Routing Distribution (Matplotlib Figure).
+        8. Sentiment by Department (Matplotlib Figure).
         """
         if self.df is None:
-            return None, None, pd.DataFrame(), None, pd.DataFrame()
+            return None, None, pd.DataFrame(), None, pd.DataFrame(), None, None, None
 
-        # 1. Word Frequency (Top 50)
+        # 1. Word Frequency (Top 50) - Plot
         all_text = " ".join(self.df['processed_text'].astype(str))
         tokens = all_text.split()
-        freq_dist = Counter(tokens)
-        top_50 = dict(freq_dist.most_common(50))
+        
+        fdist = FreqDist(tokens)
+        top_50 = fdist.most_common(50)
+        
+        words = [w[0] for w in top_50]
+        counts = [w[1] for w in top_50]
+        
+        fig_freq, ax_freq = plt.subplots(figsize=(10, 6))
+        ax_freq.bar(words, counts, color='#10B981')
+        ax_freq.set_title("Top 50 Most Frequent Tokens")
+        ax_freq.set_ylabel("Frequency")
+        plt.xticks(rotation=90)
+        plt.tight_layout()
 
         # 2. WordCloud
         wc = WordCloud(width=800, height=400, background_color='white').generate(all_text)
@@ -232,10 +339,54 @@ class SpamClassifier:
         # Filter for HAM (assuming 0 is Ham)
         ham_df = self.df[self.df['spam'] == 0].copy()
 
-        ham_df['Suggested Department'] = ham_df['text'].apply(self._route_email)
-        routing_view = ham_df[['text', 'Suggested Department']].head(20)
+        # Use the public method now
+        # Note: route_email now returns a tuple, so we take the first element (Department)
+        ham_df['Suggested Department'] = ham_df['text'].apply(lambda x: self.route_email(x)[0])
+        
+        # Calculate Quality Metrics for Ham emails
+        metrics = ham_df['text'].apply(self._calculate_quality)
+        ham_df['Lexical Diversity'] = metrics.apply(lambda x: x[0])
+        ham_df['Word Count'] = metrics.apply(lambda x: x[1])
+        
+        # Calculate Sentiment for Ham emails
+        ham_df['Sentiment Score'] = ham_df['text'].apply(lambda x: self.get_sentiment(x)['score'])
+        ham_df['Sentiment Label'] = ham_df['text'].apply(lambda x: self.get_sentiment(x)['label'])
+        
+        # Create a Snippet/Summary column (First 100 chars)
+        ham_df['Summary Preview'] = ham_df['text'].apply(lambda x: str(x)[:100] + "..." if len(str(x)) > 100 else str(x))
+        
+        # Reorder columns for the view
+        routing_view = ham_df[['text', 'Summary Preview', 'Suggested Department', 'Lexical Diversity', 'Word Count', 'Sentiment Label', 'Sentiment Score']].head(20)
 
-        # 4. Entity Stats (Sampled for speed)
+        # 6. Department Quality Diagram
+        dept_stats = ham_df.groupby('Suggested Department')['Lexical Diversity'].mean()
+        fig_dept, ax_dept = plt.subplots(figsize=(8, 4))
+        dept_stats.plot(kind='bar', ax=ax_dept, color='#4F46E5')
+        ax_dept.set_title("Average Language Complexity (Lexical Diversity) by Department")
+        ax_dept.set_ylabel("Diversity Score (0-1)")
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        
+        # 7. Routing Distribution Diagram
+        routing_counts = ham_df['Suggested Department'].value_counts()
+        fig_routing, ax_routing = plt.subplots(figsize=(8, 4))
+        routing_counts.plot(kind='bar', ax=ax_routing, color='#3B82F6')
+        ax_routing.set_title("Number of Emails Routed per Department")
+        ax_routing.set_ylabel("Number of Emails")
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        
+        # 8. Sentiment by Department Diagram (New)
+        dept_sentiment = ham_df.groupby('Suggested Department')['Sentiment Score'].mean()
+        fig_sent, ax_sent = plt.subplots(figsize=(8, 4))
+        dept_sentiment.plot(kind='bar', ax=ax_sent, color='#EC4899')
+        ax_sent.set_title("Average Sentiment Score by Department (-1 to +1)")
+        ax_sent.set_ylabel("Sentiment Score")
+        plt.axhline(0, color='black', linewidth=0.8) # Add zero line
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+
+        # 4. Entity Stats (Sampled for speed) - Now a Plot
         # Take a sample of 50 emails to avoid freezing the UI
         sample_texts = ham_df['text'].sample(min(50, len(ham_df))).tolist()
         entity_counts = Counter()
@@ -244,5 +395,16 @@ class SpamClassifier:
             doc = self.nlp(str(text))
             for ent in doc.ents:
                 entity_counts[ent.label_] += 1
+        
+        # Create Entity Plot
+        ent_labels = list(entity_counts.keys())
+        ent_values = list(entity_counts.values())
+        
+        fig_ent, ax_ent = plt.subplots(figsize=(8, 4))
+        ax_ent.bar(ent_labels, ent_values, color='#F59E0B')
+        ax_ent.set_title("Named Entity Distribution (Sampled)")
+        ax_ent.set_ylabel("Count")
+        plt.xticks(rotation=45)
+        plt.tight_layout()
 
-        return top_50, wc_image, routing_view, dict(entity_counts), self.get_routing_rules_df()
+        return fig_freq, wc_image, routing_view, fig_ent, self.get_routing_rules_df(), fig_dept, fig_routing, fig_sent
