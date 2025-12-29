@@ -18,3 +18,4 @@ A Gradio application to identify spam emails.
 
 - Basic spam detection (placeholder logic currently).
 - Web interface using Gradio.
+- Routing message based on NER methods for finding entities.
