@@ -1,9 +1,0 @@
-gradio
-pandas
-nltk
-scikit-learn
-spacy
-requests
-wordcloud
-matplotlib
-seaborn
