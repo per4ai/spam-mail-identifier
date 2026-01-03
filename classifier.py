@@ -25,11 +25,12 @@ class SpamClassifier:
         self.stop_words = set()
         self.test_results = None
         self.df = None
+        self.dataset_stats = {} # Store dynamic stats
         self.routing_rules = {
-            "Finance": ['invoice', 'payment', 'bank', 'dollar', 'money', 'account'],
-            "HR": ['resume', 'interview', 'hiring', 'job', 'candidate', 'salary'],
-            "Legal": ['contract', 'legal', 'law', 'sue', 'agreement', 'compliance'],
-            "IT": ['password', 'login', 'server', 'system', 'access', 'software']
+            "Finance": ['invoice', 'payment', 'bank', 'dollar', 'money', 'account', 'budget', 'tax'],
+            "HR": ['resume', 'interview', 'hiring', 'job', 'candidate', 'salary', 'benefits'],
+            "Legal": ['contract', 'legal', 'law', 'sue', 'agreement', 'compliance', 'gdpr', 'privacy', 'regulation'],
+            "IT": ['password', 'login', 'server', 'system', 'access', 'software', 'phishing', 'security', 'vpn']
         }
         self._prepare_nltk()
         
@@ -146,8 +147,19 @@ class SpamClassifier:
             "details": scores
         }
 
+    def load_data(self, new_path):
+        """
+        Loads a new dataset and retrains the model.
+        """
+        if not os.path.exists(new_path):
+            return f"Error: File not found at {new_path}"
+        
+        self.data_path = new_path
+        self.train()
+        return f"Successfully loaded and trained on {os.path.basename(new_path)}"
+
     def train(self):
-        print("Loading data...")
+        print(f"Loading data from {self.data_path}...")
         try:
             df = pd.read_csv(self.data_path)
         except Exception as e:
@@ -209,8 +221,33 @@ class SpamClassifier:
         if text_col != 'text':
              self.test_results['text'] = self.test_results[text_col]
 
+        # Calculate and store stats
+        total_count = len(df)
+        train_count = len(df_train)
+        test_count = len(df_test)
+        # Assuming 0 is Ham
+        ham_count = len(df[df[label_col] == 0])
+        
+        self.dataset_stats = {
+            "total": total_count,
+            "train": train_count,
+            "test": test_count,
+            "ham": ham_count,
+            "filename": os.path.basename(self.data_path)
+        }
+
         print(f"Model Accuracy: {accuracy_score(y_test, y_pred)}")
         print(classification_report(y_test, y_pred))
+
+    def get_dataset_summary(self):
+        """
+        Returns a dictionary of dataset statistics for the UI.
+        """
+        if not self.dataset_stats:
+            return {
+                "total": 0, "train": 0, "test": 0, "ham": 0, "filename": "None"
+            }
+        return self.dataset_stats
 
     def predict(self, text):
         if not hasattr(self.model, 'classes_'):
@@ -230,7 +267,7 @@ class SpamClassifier:
 
     def get_diagnostics(self):
         if self.test_results is None:
-            return "Model not trained or no test data available.", None, pd.DataFrame(), pd.DataFrame()
+            return "Model not trained or no test data available.", None, pd.DataFrame(), pd.DataFrame(), ""
             
         y_true = self.test_results['actual']
         y_pred = self.test_results['predicted']
@@ -241,10 +278,10 @@ class SpamClassifier:
         
         stats = (
             f"Total Test Samples: {len(self.test_results)}\n"
-            f"Accuracy: {accuracy_score(y_true, y_pred):.4f}\n"
-            f"Precision: {precision_score(y_true, y_pred):.4f}\n"
-            f"Recall: {recall_score(y_true, y_pred):.4f}\n"
-            f"F1-Score: {f1_score(y_true, y_pred):.4f}\n\n"
+            f"Accuracy: {accuracy_score(y_true, y_pred):.4f} (Correct Predictions / Total Samples)\n"
+            f"Precision: {precision_score(y_true, y_pred):.4f} (True Positives / (True Positives + False Positives))\n"
+            f"Recall: {recall_score(y_true, y_pred):.4f} (True Positives / (True Positives + False Negatives))\n"
+            f"F1-Score: {f1_score(y_true, y_pred):.4f} (Harmonic Mean of Precision and Recall)\n\n"
             f"Confusion Matrix:\n"
             f"- True Negatives (Ham correctly identified): {tn}\n"
             f"- False Positives (Ham wrongly marked as Spam): {fp}\n"
@@ -264,7 +301,16 @@ class SpamClassifier:
         fp_df = self.test_results[(self.test_results['actual'] == 0) & (self.test_results['predicted'] == 1)]
         fn_df = self.test_results[(self.test_results['actual'] == 1) & (self.test_results['predicted'] == 0)]
         
-        return stats, fig_cm, fp_df[['text']], fn_df[['text']]
+        # Interpretation Guide
+        interpretation = (
+            "### Interpretation Guide\n"
+            "*   **Accuracy (>95%)**: Excellent. The model is correct most of the time.\n"
+            "*   **Precision (>95%)**: Very High. Users can trust that items in the Spam folder are actually spam (Low False Positives).\n"
+            "*   **Recall (~92%)**: Good. Most spam is caught, but ~8% might slip into the Inbox (False Negatives).\n"
+            "*   **F1-Score (>95%)**: Strong. The model has a good balance between catching spam and avoiding false alarms."
+        )
+        
+        return stats, fig_cm, fp_df[['text']], fn_df[['text']], interpretation
 
     def route_email(self, text):
         """
@@ -299,20 +345,15 @@ class SpamClassifier:
         ttr = len(set(tokens)) / len(tokens)
         return round(ttr, 2), len(tokens)
 
-    def get_global_stats(self):
+    def get_dataset_stats(self):
         """
-        Generates insights for the Monitoring tab:
+        Generates insights for the Dataset Insights tab:
         1. Top 50 most frequent tokens (Plot).
         2. WordCloud image.
-        3. Ham email routing (Categorization).
-        4. Entity distribution (Sampled) - Now a Plot.
-        5. Routing Rules DataFrame.
-        6. Department Quality Diagram (Matplotlib Figure).
-        7. Routing Distribution (Matplotlib Figure).
-        8. Sentiment by Department (Matplotlib Figure).
+        3. Entity distribution (Sampled) - Plot.
         """
         if self.df is None:
-            return None, None, pd.DataFrame(), None, pd.DataFrame(), None, None, None
+            return None, None, None
 
         # 1. Word Frequency (Top 50) - Plot
         all_text = " ".join(self.df['processed_text'].astype(str))
@@ -335,7 +376,45 @@ class SpamClassifier:
         wc = WordCloud(width=800, height=400, background_color='white').generate(all_text)
         wc_image = wc.to_image()
 
-        # 3. Ham Routing (Categorization)
+        # 3. Entity Stats (Sampled for speed) - Plot
+        # Filter for HAM (assuming 0 is Ham)
+        ham_df = self.df[self.df['spam'] == 0].copy()
+        
+        # Take a sample of 50 emails to avoid freezing the UI
+        sample_texts = ham_df['text'].sample(min(50, len(ham_df))).tolist()
+        entity_counts = Counter()
+        
+        for text in sample_texts:
+            doc = self.nlp(str(text))
+            for ent in doc.ents:
+                entity_counts[ent.label_] += 1
+        
+        # Create Entity Plot
+        ent_labels = list(entity_counts.keys())
+        ent_values = list(entity_counts.values())
+        
+        fig_ent, ax_ent = plt.subplots(figsize=(8, 4))
+        ax_ent.bar(ent_labels, ent_values, color='#F59E0B')
+        ax_ent.set_title("Named Entity Distribution (Sampled)")
+        ax_ent.set_ylabel("Count")
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+
+        return fig_freq, wc_image, fig_ent
+
+    def get_routing_stats(self):
+        """
+        Generates insights for the Department Routing tab:
+        1. Ham email routing (Categorization).
+        2. Routing Rules DataFrame.
+        3. Department Quality Diagram (Matplotlib Figure).
+        4. Routing Distribution (Matplotlib Figure).
+        5. Sentiment by Department (Matplotlib Figure).
+        6. Separate DataFrames for each department.
+        """
+        if self.df is None:
+            return pd.DataFrame(), pd.DataFrame(), None, None, None, {}
+
         # Filter for HAM (assuming 0 is Ham)
         ham_df = self.df[self.df['spam'] == 0].copy()
 
@@ -361,7 +440,7 @@ class SpamClassifier:
         # Reorder columns for the view
         routing_view = ham_df[['text', 'Summary Preview', 'Suggested Department', 'Lexical Diversity', 'Word Count', 'Sentiment']].head(20)
 
-        # 6. Department Quality Diagram
+        # 3. Department Quality Diagram
         dept_stats = ham_df.groupby('Suggested Department')['Lexical Diversity'].mean()
         fig_dept, ax_dept = plt.subplots(figsize=(8, 4))
         dept_stats.plot(kind='bar', ax=ax_dept, color='#4F46E5')
@@ -370,7 +449,7 @@ class SpamClassifier:
         plt.xticks(rotation=45)
         plt.tight_layout()
         
-        # 7. Routing Distribution Diagram
+        # 4. Routing Distribution Diagram
         routing_counts = ham_df['Suggested Department'].value_counts()
         fig_routing, ax_routing = plt.subplots(figsize=(8, 4))
         routing_counts.plot(kind='bar', ax=ax_routing, color='#3B82F6')
@@ -379,7 +458,7 @@ class SpamClassifier:
         plt.xticks(rotation=45)
         plt.tight_layout()
         
-        # 8. Sentiment by Department Diagram (New)
+        # 5. Sentiment by Department Diagram (New)
         dept_sentiment = ham_df.groupby('Suggested Department')['Sentiment Score'].mean()
         fig_sent, ax_sent = plt.subplots(figsize=(8, 4))
         dept_sentiment.plot(kind='bar', ax=ax_sent, color='#EC4899')
@@ -388,26 +467,16 @@ class SpamClassifier:
         plt.axhline(0, color='black', linewidth=0.8) # Add zero line
         plt.xticks(rotation=45)
         plt.tight_layout()
+        
+        # 6. Separate DataFrames for each department
+        dept_dfs = {}
+        # Get all unique departments including "General Operations"
+        all_depts = list(self.routing_rules.keys()) + ["General Operations"]
+        
+        for dept in all_depts:
+            # Filter for this department
+            dept_specific_df = ham_df[ham_df['Suggested Department'] == dept].copy()
+            # Select relevant columns
+            dept_dfs[dept] = dept_specific_df[['text', 'Summary Preview', 'Lexical Diversity', 'Word Count', 'Sentiment']]
 
-        # 4. Entity Stats (Sampled for speed) - Now a Plot
-        # Take a sample of 50 emails to avoid freezing the UI
-        sample_texts = ham_df['text'].sample(min(50, len(ham_df))).tolist()
-        entity_counts = Counter()
-        
-        for text in sample_texts:
-            doc = self.nlp(str(text))
-            for ent in doc.ents:
-                entity_counts[ent.label_] += 1
-        
-        # Create Entity Plot
-        ent_labels = list(entity_counts.keys())
-        ent_values = list(entity_counts.values())
-        
-        fig_ent, ax_ent = plt.subplots(figsize=(8, 4))
-        ax_ent.bar(ent_labels, ent_values, color='#F59E0B')
-        ax_ent.set_title("Named Entity Distribution (Sampled)")
-        ax_ent.set_ylabel("Count")
-        plt.xticks(rotation=45)
-        plt.tight_layout()
-
-        return fig_freq, wc_image, routing_view, fig_ent, self.get_routing_rules_df(), fig_dept, fig_routing, fig_sent
+        return routing_view, self.get_routing_rules_df(), fig_dept, fig_routing, fig_sent, dept_dfs

@@ -58,6 +58,7 @@ def run_deep_analysis(text, model_name, provider, use_llm, entities):
             llm_output = (
                 f"Decision: {analysis.get('classification')}\n"
                 f"Confidence: {analysis.get('confidence')}\n"
+                f"Routing: {routing_dept} (Keywords: {', '.join(routing_keywords) if routing_keywords else 'None'})\n"
                 f"Summary: {analysis.get('summary', 'N/A')}\n"
                 f"Reasoning: {analysis.get('reasoning')}\n\n"
                 f"--- Message Quality ---\n"
@@ -124,12 +125,55 @@ def chat_response(message, history, model_name, provider, chat_context, email_co
 def load_diagnostics():
     return nb_classifier.get_diagnostics()
 
-def load_monitoring():
-    freq_plot, wc_img, routing_df, entity_plot, rules_df, dept_fig, routing_fig, sent_fig = nb_classifier.get_global_stats()
+def load_dataset_stats():
+    freq_plot, wc_img, entity_plot = nb_classifier.get_dataset_stats()
     if freq_plot is None:
-        # Return empty/placeholder values if model isn't trained
-        return None, None, pd.DataFrame({"Status": ["Model not trained"]}), None, pd.DataFrame(), None, None, None
-    return freq_plot, wc_img, routing_df, entity_plot, rules_df, dept_fig, routing_fig, sent_fig
+        return None, None, None
+    return freq_plot, wc_img, entity_plot
+
+def load_routing_stats():
+    routing_df, rules_df, dept_fig, routing_fig, sent_fig, dept_dfs = nb_classifier.get_routing_stats()
+    if routing_df.empty:
+        return pd.DataFrame(), pd.DataFrame(), None, None, None, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+    
+    # Helper to format label
+    def format_label(dept_name, df, email):
+        count = len(df)
+        return f"{dept_name} ({count} emails) - {email}"
+
+    # Define mock emails
+    emails = {
+        "Finance": "finance@internal.com",
+        "HR": "hr@internal.com",
+        "Legal": "legal@internal.com",
+        "IT": "it-support@internal.com",
+        "General Operations": "operations@internal.com"
+    }
+
+    # Get dataframes
+    df_finance = dept_dfs.get("Finance", pd.DataFrame())
+    df_hr = dept_dfs.get("HR", pd.DataFrame())
+    df_legal = dept_dfs.get("Legal", pd.DataFrame())
+    df_it = dept_dfs.get("IT", pd.DataFrame())
+    df_general = dept_dfs.get("General Operations", pd.DataFrame())
+
+    # Create Summary Table
+    summary_data = []
+    for dept, email in emails.items():
+        count = len(dept_dfs.get(dept, pd.DataFrame()))
+        summary_data.append({"Department": dept, "Count": count, "Destination Email": email})
+    summary_df = pd.DataFrame(summary_data)
+
+    # Return main stats + individual dataframes with updated labels
+    return (
+        summary_df, # New Summary Table
+        routing_df, rules_df, dept_fig, routing_fig, sent_fig,
+        gr.Dataframe(value=df_finance, label=format_label("Finance", df_finance, emails["Finance"])),
+        gr.Dataframe(value=df_hr, label=format_label("HR", df_hr, emails["HR"])),
+        gr.Dataframe(value=df_legal, label=format_label("Legal", df_legal, emails["Legal"])),
+        gr.Dataframe(value=df_it, label=format_label("IT", df_it, emails["IT"])),
+        gr.Dataframe(value=df_general, label=format_label("General Operations", df_general, emails["General Operations"]))
+    )
 
 def use_example(evt: gr.SelectData):
     # Returns the text of the cell clicked in the dataframe
@@ -168,11 +212,90 @@ def update_header_image(evt: gr.SelectData):
         return "src/blue_spam_agent.jpeg"
     elif tab_name == "Model Diagnostics" or tab_name == "tab_diagnostics":
         return "src/red_mini_agent.jpg"
-    elif tab_name == "Monitoring & Insights" or tab_name == "tab_monitoring":
+    elif tab_name == "Dataset Insights" or tab_name == "tab_dataset":
         return "src/blue_agent.jpg"
+    elif tab_name == "Department Routing" or tab_name == "tab_routing":
+        return "src/blue_agent.jpg"
+    elif tab_name == "About the App" or tab_name == "tab_about":
+        return "src/blue_spam_agent.jpeg"
     
     # Default fallback
     return "src/blue_spam_agent.jpeg"
+
+def update_about_text():
+    stats = nb_classifier.get_dataset_summary()
+    return f"""
+    ### Project Goals & Challenges
+    *   **Challenge 1**: Try and choose datasets and suitable LLMs.
+    *   **Challenge 2**: Get experiences and insights from chosen methods and validations.
+    *   **Challenge 3**: Presentation of results and conclusions.
+    *   **Challenge 4**: Discuss real solutions for use.
+
+    ### App Structure & Functions
+    The application is organized into specific tabs, each serving a distinct purpose in the spam identification pipeline:
+
+    *   **Analyze Email**: The core interface for the Hybrid Classification system.
+        *   *Fast Model*: Uses **Naive Bayes** (Traditional ML) for instant prediction and **Spacy** for Named Entity Recognition (NER).
+        *   *Deep Analysis*: Leverages **Generative LLMs** (via Ollama or Groq) for nuanced reasoning and explanation.
+    *   **Model Diagnostics**: Evaluates the performance of the Traditional ML model.
+        *   Displays confusion matrices and performance metrics (Accuracy, Precision, Recall, F1).
+        *   Allows analysis of False Positives and False Negatives.
+        *   **Dataset Split ({stats.get('filename', 'N/A')})**:
+            *   Total Dataset: {stats.get('total', 'N/A')} emails
+            *   Training Set (80%): {stats.get('train', 'N/A')} emails
+            *   Test Set (20%): {stats.get('test', 'N/A')} emails (Used for metrics)
+    *   **Dataset Insights**: Provides global dataset analytics.
+        *   *Visualizations*: Word clouds, token frequency, and entity distribution.
+    *   **Department Routing**: Focuses on the business logic for legitimate (Ham) emails.
+        *   *Scope*: Analyzes all {stats.get('ham', 'N/A')} legitimate (Ham) emails in the entire dataset (Train + Test).
+        *   *Semantic Classification*: Routes emails into categories (Finance, HR, IT, etc.) and analyzes Sentiment.
+        *   *Quality Metrics*: Analyzes lexical diversity and sentiment per department.
+
+    ### Libraries & Frameworks Implemented
+    *   **Data Preprocessing**: `nltk` is actively used for tokenization and stopword removal, alongside standard string manipulation.
+    *   **Classification Methods**:
+        *   *Traditional ML*: `scikit-learn` (MultinomialNB).
+        *   *Generative LLM*: Integration with local **Ollama** models or **Groq** API.
+    *   **Semantic Analysis**:
+        *   *Routing*: Keyword-based categorization logic.
+        *   *Sentiment*: `nltk.sentiment` (VADER).
+    *   **Named Entity Recognition (NER)**: `spacy` (`en_core_web_sm`) is used to identify entities like Organizations and Persons.
+    *   **User Interface**: Built with `gradio`.
+
+    ### Evaluation Criteria & References
+    The interpretation of model performance is based on standard Machine Learning practices for classification, specifically tailored to the **Cost of Errors** in spam detection.
+
+    *   **Precision is Priority**: In spam filtering, a False Positive (marking legitimate mail as spam) is considered more detrimental than a False Negative.
+        *   *Reference*: Jurafsky, D., & Martin, J. H. (2024). *Speech and Language Processing*. (Precision is often favored over recall in spam filtering to avoid user frustration).
+    *   **The Accuracy Paradox**: High accuracy can be misleading in imbalanced datasets (e.g., where 90% of mail is legitimate).
+        *   *Reference*: Provost, F., & Fawcett, T. (2013). *Data Science for Business*.
+    *   **F1-Score**: Used as the primary balanced metric (Harmonic Mean) to ensure the model doesn't just guess the most common class.
+    """
+
+def load_and_refresh(filename):
+    """
+    Master function to load a new dataset, retrain, and refresh all UI components.
+    """
+    status = nb_classifier.load_data(f"data/{filename}")
+    
+    # Get new data from all loaders
+    diag_stats, diag_cm, diag_fp, diag_fn, diag_interp = load_diagnostics()
+    ds_freq, ds_wc, ds_entity = load_dataset_stats()
+    (
+        rt_summary, rt_main, rt_rules, rt_dept_plot, rt_routing_plot, rt_sent_plot,
+        rt_fin_df, rt_hr_df, rt_legal_df, rt_it_df, rt_gen_df
+    ) = load_routing_stats()
+    about_text = update_about_text()
+    
+    # Return a flat list of all the values needed for the UI
+    return [
+        status,
+        diag_stats, diag_cm, diag_fp, diag_fn, diag_interp,
+        ds_freq, ds_wc, ds_entity,
+        rt_summary, rt_main, rt_rules, rt_dept_plot, rt_routing_plot, rt_sent_plot,
+        rt_fin_df, rt_hr_df, rt_legal_df, rt_it_df, rt_gen_df,
+        about_text
+    ]
 
 def main():
     # CSS to hide the download/share buttons on images
@@ -195,8 +318,12 @@ def main():
     }
     """
 
+    # Get list of available datasets
+    datasets = [f for f in os.listdir('data') if f.endswith('.csv')]
+    default_dataset = 'emails.csv' if 'emails.csv' in datasets else datasets[0]
+
     # Removed theme from Blocks constructor
-    with gr.Blocks(title="Spam Mail Identifier", css=custom_css) as iface:
+    with gr.Blocks(title="Spam Mail Identifier", css=custom_css, theme=gr.themes.Monochrome()) as iface:
         
         # --- GLOBAL HEADER (Dynamic) ---
         with gr.Row(equal_height=True):
@@ -213,6 +340,12 @@ def main():
                 header_image = gr.Image(value="src/blue_spam_agent.jpeg", show_label=False, container=False, height=113, width=113, interactive=False)
         
         gr.Markdown("---") # Main Breakline
+
+        # --- DATASET SELECTOR ---
+        with gr.Row():
+            dataset_dropdown = gr.Dropdown(choices=datasets, value=default_dataset, label="Select Dataset")
+            load_btn = gr.Button("Load & Retrain Model")
+        status_text = gr.Markdown()
 
         # State to hold chat history for the LLM context
         chat_state = gr.State([])
@@ -292,11 +425,12 @@ def main():
             # TAB 2: Diagnostics & Hard Examples
             with gr.TabItem("Model Diagnostics", id="tab_diagnostics"):
                 gr.Markdown("### Performance on Test Set")
-                refresh_btn = gr.Button("Refresh Diagnostics", variant="primary")
                 
                 with gr.Row():
                     with gr.Column(scale=1):
                         stats_output = gr.Textbox(label="Evaluation Metrics", lines=8)
+                        # Added Interpretation Markdown
+                        interpretation_output = gr.Markdown()
                     with gr.Column(scale=1):
                         cm_plot = gr.Plot(label="Confusion Matrix Heatmap")
                 
@@ -314,31 +448,32 @@ def main():
                         wrap=True
                     )
                 
-                # Load diagnostics on click
-                refresh_btn.click(fn=load_diagnostics, inputs=None, outputs=[stats_output, cm_plot, fp_output, fn_output])
-                
                 # Allow clicking a row to copy text to the main input
                 fp_output.select(fn=use_example, inputs=None, outputs=input_text)
                 fn_output.select(fn=use_example, inputs=None, outputs=input_text)
 
-            # TAB 3: Monitoring & Insights
-            with gr.TabItem("Monitoring & Insights", id="tab_monitoring"):
-                gr.Markdown("### Global Dataset Insights & Routing")
-                monitor_btn = gr.Button("Generate Insights", variant="primary")
+            # TAB 3: Dataset Insights (Global Stats)
+            with gr.TabItem("Dataset Insights", id="tab_dataset"):
+                gr.Markdown("### Global Dataset Statistics")
                 
                 with gr.Row():
                     with gr.Column():
                         gr.Markdown("#### Most Common Tokens (Top 50)")
-                        # Changed from Label to Plot
                         freq_output = gr.Plot(label="Token Frequency")
                     
                     with gr.Column():
                         gr.Markdown("#### Named Entity Distribution (Sampled)")
-                        # Changed from Label to Plot
                         entity_stats_output = gr.Plot(label="Entity Types Found")
 
                 gr.Markdown("#### Word Cloud")
                 wc_output = gr.Image(label="Word Cloud")
+                
+            # TAB 4: Department Routing (Business Logic)
+            with gr.TabItem("Department Routing", id="tab_routing"):
+                gr.Markdown("### Ham Email Routing & Quality Analysis")
+                
+                # New Summary Table
+                summary_output = gr.Dataframe(label="Routing Summary", interactive=False)
                 
                 gr.Markdown("#### Ham Email Routing Criteria")
                 rules_output = gr.Dataframe(label="Routing Rules", interactive=False, wrap=True)
@@ -354,21 +489,33 @@ def main():
                 gr.Markdown("#### Sentiment Analysis by Department")
                 sent_plot = gr.Plot(label="Average Sentiment Score")
 
-                gr.Markdown("#### Routed Emails (Click to Analyze)")
-                routing_output = gr.Dataframe(headers=["Email Snippet", "Summary Preview", "Suggested Department", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                gr.Markdown("#### Routed Emails by Department")
                 
-                monitor_btn.click(
-                    fn=load_monitoring,
-                    inputs=None,
-                    outputs=[freq_output, wc_output, routing_output, entity_stats_output, rules_output, dept_plot, routing_plot, sent_plot]
-                )
+                # Accordion for separate department tables
+                with gr.Accordion("Finance Emails", open=False):
+                    finance_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                with gr.Accordion("HR Emails", open=False):
+                    hr_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                with gr.Accordion("Legal Emails", open=False):
+                    legal_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                with gr.Accordion("IT Emails", open=False):
+                    it_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                with gr.Accordion("General Operations (Unrouted)", open=False):
+                    general_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
                 
-                # When clicking a routed email, switch to analysis tab and populate text
-                routing_output.select(
-                    fn=select_routing_email,
-                    inputs=[routing_output],
-                    outputs=[input_text, app_tabs]
-                )
+                # Hidden output for the main routing view (kept for backward compatibility if needed, or just remove)
+                routing_output = gr.Dataframe(visible=False)
+                
+                # Wire up selection events for all new tables
+                finance_output.select(fn=select_routing_email, inputs=[finance_output], outputs=[input_text, app_tabs])
+                hr_output.select(fn=select_routing_email, inputs=[hr_output], outputs=[input_text, app_tabs])
+                legal_output.select(fn=select_routing_email, inputs=[legal_output], outputs=[input_text, app_tabs])
+                it_output.select(fn=select_routing_email, inputs=[it_output], outputs=[input_text, app_tabs])
+                general_output.select(fn=select_routing_email, inputs=[general_output], outputs=[input_text, app_tabs])
+
+            # TAB 5: About the App
+            with gr.TabItem("About the App", id="tab_about"):
+                about_md = gr.Markdown()
 
         # --- DYNAMIC HEADER LOGIC ---
         # When a tab is selected, update the header image
@@ -378,9 +525,35 @@ def main():
             outputs=header_image
         )
 
+        # --- EVENT HANDLING for DYNAMIC DATA ---
+        
+        # Define all outputs for the master refresh function
+        all_outputs = [
+            status_text,
+            stats_output, cm_plot, fp_output, fn_output, interpretation_output,
+            freq_output, wc_output, entity_stats_output,
+            summary_output, routing_output, rules_output, dept_plot, routing_plot, sent_plot,
+            finance_output, hr_output, legal_output, it_output, general_output,
+            about_md
+        ]
+        
+        # Trigger on button click
+        load_btn.click(
+            fn=load_and_refresh,
+            inputs=[dataset_dropdown],
+            outputs=all_outputs
+        )
+        
+        # Trigger on initial app load
+        iface.load(
+            fn=load_and_refresh,
+            inputs=[dataset_dropdown],
+            outputs=all_outputs
+        )
+
     # Moved theme parameter here
     # Use share=True to create a public link (commented out for local-only)
-    iface.launch(theme=gr.themes.Soft()) #, share=True)
+    iface.launch(theme=gr.themes.Monochrome()) #, share=True)
 
 if __name__ == '__main__':
     main()
