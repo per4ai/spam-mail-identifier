@@ -208,7 +208,9 @@ def update_header_image(evt: gr.SelectData):
     print(f"Tab selected: {tab_name}") # Debug print
     
     # Check for both Label and ID to be safe
-    if tab_name == "Analyze Email" or tab_name == "tab_analysis":
+    if tab_name == "Dataset Source" or tab_name == "tab_source":
+        return "src/blue_agent.jpg"
+    elif tab_name == "Analyze Email" or tab_name == "tab_analysis":
         return "src/blue_spam_agent.jpeg"
     elif tab_name == "Model Diagnostics" or tab_name == "tab_diagnostics":
         return "src/red_mini_agent.jpg"
@@ -225,15 +227,10 @@ def update_header_image(evt: gr.SelectData):
 def update_about_text():
     stats = nb_classifier.get_dataset_summary()
     return f"""
-    ### Project Goals & Challenges
-    *   **Challenge 1**: Try and choose datasets and suitable LLMs.
-    *   **Challenge 2**: Get experiences and insights from chosen methods and validations.
-    *   **Challenge 3**: Presentation of results and conclusions.
-    *   **Challenge 4**: Discuss real solutions for use.
-
     ### App Structure & Functions
     The application is organized into specific tabs, each serving a distinct purpose in the spam identification pipeline:
 
+    *   **Dataset Source**: Select and load different datasets to train the model.
     *   **Analyze Email**: The core interface for the Hybrid Classification system.
         *   *Fast Model*: Uses **Naive Bayes** (Traditional ML) for instant prediction and **Spacy** for Named Entity Recognition (NER).
         *   *Deep Analysis*: Leverages **Generative LLMs** (via Ollama or Groq) for nuanced reasoning and explanation.
@@ -270,6 +267,16 @@ def update_about_text():
     *   **The Accuracy Paradox**: High accuracy can be misleading in imbalanced datasets (e.g., where 90% of mail is legitimate).
         *   *Reference*: Provost, F., & Fawcett, T. (2013). *Data Science for Business*.
     *   **F1-Score**: Used as the primary balanced metric (Harmonic Mean) to ensure the model doesn't just guess the most common class.
+
+    ### Project Goals & Challenges
+    *   **Challenge 1: Try and choose datasets and suitable LLMs.**
+        We successfully integrated a standard spam dataset (Enron/SMS) and implemented a dynamic loader to switch datasets on the fly. We compared a lightweight Naive Bayes model for speed against powerful Generative LLMs (Llama 3, Mistral via Ollama/Groq) for deep reasoning, establishing a hybrid architecture that balances efficiency and intelligence.
+    *   **Challenge 2: Get experiences and insights from chosen methods and validations.**
+        We learned that while Naive Bayes is incredibly fast and effective (98% precision), it lacks context. By validating with confusion matrices and F1-scores, we identified that "False Positives" are the critical failure mode. We gained insight into how LLMs can reduce these errors by understanding semantic context (e.g., recognizing a legitimate "invoice" vs. a "phishing attempt").
+    *   **Challenge 3: Presentation of results and conclusions.**
+        We built a comprehensive Gradio dashboard that visualizes complex data through interactive confusion matrices, word clouds, and token frequency plots. The "Department Routing" tab demonstrates how raw data can be transformed into actionable business intelligence, presenting clear summaries and detailed drill-downs for stakeholders.
+    *   **Challenge 4: Discuss real solutions for use.**
+        We simulated a real-world corporate environment by implementing "Department Routing" (Finance, HR, Legal) and "Named Entity Recognition" (NER). This moved the project beyond simple binary classification to a functional prototype that could automatically triage emails, route them to the correct teams, and flag compliance issues (like GDPR) in real-time.
     """
 
 def load_and_refresh(filename):
@@ -341,19 +348,34 @@ def main():
         
         gr.Markdown("---") # Main Breakline
 
-        # --- DATASET SELECTOR ---
-        with gr.Row():
-            dataset_dropdown = gr.Dropdown(choices=datasets, value=default_dataset, label="Select Dataset")
-            load_btn = gr.Button("Load & Retrain Model")
-        status_text = gr.Markdown()
-
         # State to hold chat history for the LLM context
         chat_state = gr.State([])
         # State to hold entities for passing between fast and deep analysis
         entities_state = gr.State({})
 
         with gr.Tabs() as app_tabs:
-            # TAB 1: Main Analysis Interface
+            # TAB 1: Dataset Source
+            with gr.TabItem("Dataset Source", id="tab_source"):
+                
+                # Hero Image Section
+                with gr.Row():
+                    with gr.Column(scale=1):
+                        pass # Spacer
+                    with gr.Column(scale=2):
+                        gr.Image(value="src/blue_spam_agent.jpeg", show_label=False, container=False, height=300, interactive=False)
+                    with gr.Column(scale=1):
+                        pass # Spacer
+
+                gr.Markdown("### Select Dataset")
+                gr.Markdown("Choose a CSV file from the `data/` folder to train the model. The file must contain `text` and `spam` columns.")
+                
+                with gr.Row():
+                    dataset_dropdown = gr.Dropdown(choices=datasets, value=default_dataset, label="Available Datasets")
+                    load_btn = gr.Button("Load & Retrain Model", variant="primary")
+                
+                status_text = gr.Markdown()
+
+            # TAB 2: Main Analysis Interface
             with gr.TabItem("Analyze Email", id="tab_analysis"):
                 with gr.Row():
                     with gr.Column(scale=1):
@@ -420,15 +442,20 @@ def main():
                     fn=lambda x: [{"role": "assistant", "content": x[-1]['content']}] if x else [],
                     inputs=[chat_state],
                     outputs=[chatbot.chatbot]
+                ).then(
+                    # Clear the chatbot UI component
+                    fn=lambda: [],
+                    inputs=None,
+                    outputs=[chatbot.chatbot]
                 )
 
-            # TAB 2: Diagnostics & Hard Examples
+            # TAB 3: Diagnostics & Hard Examples
             with gr.TabItem("Model Diagnostics", id="tab_diagnostics"):
                 gr.Markdown("### Performance on Test Set")
                 
                 with gr.Row():
                     with gr.Column(scale=1):
-                        stats_output = gr.Textbox(label="Evaluation Metrics", lines=8)
+                        stats_output = gr.Textbox(label="Evaluation Metrics", lines=12)
                         # Added Interpretation Markdown
                         interpretation_output = gr.Markdown()
                     with gr.Column(scale=1):
@@ -452,7 +479,7 @@ def main():
                 fp_output.select(fn=use_example, inputs=None, outputs=input_text)
                 fn_output.select(fn=use_example, inputs=None, outputs=input_text)
 
-            # TAB 3: Dataset Insights (Global Stats)
+            # TAB 4: Dataset Insights (Global Stats)
             with gr.TabItem("Dataset Insights", id="tab_dataset"):
                 gr.Markdown("### Global Dataset Statistics")
                 
@@ -468,7 +495,7 @@ def main():
                 gr.Markdown("#### Word Cloud")
                 wc_output = gr.Image(label="Word Cloud")
                 
-            # TAB 4: Department Routing (Business Logic)
+            # TAB 5: Department Routing (Business Logic)
             with gr.TabItem("Department Routing", id="tab_routing"):
                 gr.Markdown("### Ham Email Routing & Quality Analysis")
                 
@@ -493,15 +520,15 @@ def main():
                 
                 # Accordion for separate department tables
                 with gr.Accordion("Finance Emails", open=False):
-                    finance_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                    finance_output = gr.Dataframe(headers=["Email Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
                 with gr.Accordion("HR Emails", open=False):
-                    hr_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                    hr_output = gr.Dataframe(headers=["Email Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
                 with gr.Accordion("Legal Emails", open=False):
-                    legal_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                    legal_output = gr.Dataframe(headers=["Email Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
                 with gr.Accordion("IT Emails", open=False):
-                    it_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                    it_output = gr.Dataframe(headers=["Email Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
                 with gr.Accordion("General Operations (Unrouted)", open=False):
-                    general_output = gr.Dataframe(headers=["text", "Summary Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
+                    general_output = gr.Dataframe(headers=["Email Preview", "Lexical Diversity", "Word Count", "Sentiment"], wrap=True)
                 
                 # Hidden output for the main routing view (kept for backward compatibility if needed, or just remove)
                 routing_output = gr.Dataframe(visible=False)
@@ -513,7 +540,7 @@ def main():
                 it_output.select(fn=select_routing_email, inputs=[it_output], outputs=[input_text, app_tabs])
                 general_output.select(fn=select_routing_email, inputs=[general_output], outputs=[input_text, app_tabs])
 
-            # TAB 5: About the App
+            # TAB 6: About the App
             with gr.TabItem("About the App", id="tab_about"):
                 about_md = gr.Markdown()
 

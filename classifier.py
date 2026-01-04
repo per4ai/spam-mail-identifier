@@ -434,11 +434,11 @@ class SpamClassifier:
         # Combine Label and Score into one column
         ham_df['Sentiment'] = ham_df.apply(lambda row: f"{row['Sentiment Label']} ({row['Sentiment Score']:.2f})", axis=1)
         
-        # Create a Snippet/Summary column (First 100 chars)
-        ham_df['Summary Preview'] = ham_df['text'].apply(lambda x: str(x)[:100] + "..." if len(str(x)) > 100 else str(x))
+        # Truncate text for display (max 2000 chars) - Increased from 300
+        ham_df['text_preview'] = ham_df['text'].apply(lambda x: str(x)[:2000] + "..." if len(str(x)) > 2000 else str(x))
         
         # Reorder columns for the view
-        routing_view = ham_df[['text', 'Summary Preview', 'Suggested Department', 'Lexical Diversity', 'Word Count', 'Sentiment']].head(20)
+        routing_view = ham_df[['text_preview', 'Suggested Department', 'Lexical Diversity', 'Word Count', 'Sentiment']].head(20)
 
         # 3. Department Quality Diagram
         dept_stats = ham_df.groupby('Suggested Department')['Lexical Diversity'].mean()
@@ -476,7 +476,7 @@ class SpamClassifier:
         for dept in all_depts:
             # Filter for this department
             dept_specific_df = ham_df[ham_df['Suggested Department'] == dept].copy()
-            # Select relevant columns
-            dept_dfs[dept] = dept_specific_df[['text', 'Summary Preview', 'Lexical Diversity', 'Word Count', 'Sentiment']]
+            # Select relevant columns (Using text_preview instead of text)
+            dept_dfs[dept] = dept_specific_df[['text_preview', 'Lexical Diversity', 'Word Count', 'Sentiment']]
 
         return routing_view, self.get_routing_rules_df(), fig_dept, fig_routing, fig_sent, dept_dfs
