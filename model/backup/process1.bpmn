@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" isExecutable="false">
+    <bpmn:startEvent id="StartEvent_1" name="Email Received">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_1" name="Fast Analysis (Naive Bayes + NER)">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_1" name="Is Spam?">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_Spam</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Ham</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_Spam" name="Spam Folder">
+      <bpmn:incoming>Flow_Spam</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Routing" name="Department Routing (Keyword Search)">
+      <bpmn:incoming>Flow_Ham</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Dept" name="Department?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_IT</bpmn:outgoing>
+      <bpmn:outgoing>Flow_General</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Legal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_HR</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Finance</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_IT_LLM" name="Analyze IT Email (LLM)">
+      <bpmn:incoming>Flow_IT</bpmn:incoming>
+      <bpmn:outgoing>Flow_End_IT</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_IT" name="IT Folder">
+      <bpmn:incoming>Flow_End_IT</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_General_LLM" name="Analyze General Email (LLM)">
+      <bpmn:incoming>Flow_General</bpmn:incoming>
+      <bpmn:outgoing>Flow_End_General</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_General" name="General Folder">
+      <bpmn:incoming>Flow_End_General</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Legal_LLM" name="Analyze Legal Email (LLM)">
+      <bpmn:incoming>Flow_Legal</bpmn:incoming>
+      <bpmn:outgoing>Flow_End_Legal</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_Legal" name="Legal Folder">
+      <bpmn:incoming>Flow_End_Legal</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_HR_LLM" name="Analyze HR Email (LLM)">
+      <bpmn:incoming>Flow_HR</bpmn:incoming>
+      <bpmn:outgoing>Flow_End_HR</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_HR" name="HR Folder">
+      <bpmn:incoming>Flow_End_HR</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Finance_LLM" name="Analyze Finance Email (LLM)">
+      <bpmn:incoming>Flow_Finance</bpmn:incoming>
+      <bpmn:outgoing>Flow_End_Finance</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_Finance" name="Finance Folder">
+      <bpmn:incoming>Flow_End_Finance</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="Task_1" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_1" targetRef="Gateway_1" />
+    <bpmn:sequenceFlow id="Flow_Spam" name="Yes" sourceRef="Gateway_1" targetRef="EndEvent_Spam" />
+    <bpmn:sequenceFlow id="Flow_Ham" name="No" sourceRef="Gateway_1" targetRef="Task_Routing" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_Routing" targetRef="Gateway_Dept" />
+    <bpmn:sequenceFlow id="Flow_IT" name="IT" sourceRef="Gateway_Dept" targetRef="Task_IT_LLM" />
+    <bpmn:sequenceFlow id="Flow_End_IT" sourceRef="Task_IT_LLM" targetRef="EndEvent_IT" />
+    <bpmn:sequenceFlow id="Flow_General" name="General" sourceRef="Gateway_Dept" targetRef="Task_General_LLM" />
+    <bpmn:sequenceFlow id="Flow_End_General" sourceRef="Task_General_LLM" targetRef="EndEvent_General" />
+    <bpmn:sequenceFlow id="Flow_Legal" name="Legal" sourceRef="Gateway_Dept" targetRef="Task_Legal_LLM" />
+    <bpmn:sequenceFlow id="Flow_End_Legal" sourceRef="Task_Legal_LLM" targetRef="EndEvent_Legal" />
+    <bpmn:sequenceFlow id="Flow_HR" name="HR" sourceRef="Gateway_Dept" targetRef="Task_HR_LLM" />
+    <bpmn:sequenceFlow id="Flow_End_HR" sourceRef="Task_HR_LLM" targetRef="EndEvent_HR" />
+    <bpmn:sequenceFlow id="Flow_Finance" name="Finance" sourceRef="Gateway_Dept" targetRef="Task_Finance_LLM" />
+    <bpmn:sequenceFlow id="Flow_End_Finance" sourceRef="Task_Finance_LLM" targetRef="EndEvent_Finance" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="173" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="154" y="245" width="75" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">
+        <dc:Bounds x="260" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1_di" bpmnElement="Gateway_1" isMarkerVisible="true">
+        <dc:Bounds x="415" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="417" y="171" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Spam_di" bpmnElement="EndEvent_Spam">
+        <dc:Bounds x="422" y="342" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="409" y="385" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Routing_di" bpmnElement="Task_Routing">
+        <dc:Bounds x="520" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Dept_di" bpmnElement="Gateway_Dept" isMarkerVisible="true">
+        <dc:Bounds x="675" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="669" y="171" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Legal_di" bpmnElement="EndEvent_Legal">
+        <dc:Bounds x="1022" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1009" y="245" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Legal_LLM_di" bpmnElement="Task_Legal_LLM">
+        <dc:Bounds x="850" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_HR_LLM_di" bpmnElement="Task_HR_LLM">
+        <dc:Bounds x="850" y="280" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Finance_LLM_di" bpmnElement="Task_Finance_LLM">
+        <dc:Bounds x="850" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_IT_LLM_di" bpmnElement="Task_IT_LLM">
+        <dc:Bounds x="850" y="480" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_General_LLM_di" bpmnElement="Task_General_LLM">
+        <dc:Bounds x="850" y="580" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_HR_di" bpmnElement="EndEvent_HR">
+        <dc:Bounds x="1022" y="302" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1015" y="345" width="51" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Finance_di" bpmnElement="EndEvent_Finance">
+        <dc:Bounds x="1022" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1003" y="445" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_IT_di" bpmnElement="EndEvent_IT">
+        <dc:Bounds x="1022" y="502" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1018" y="545" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_General_di" bpmnElement="EndEvent_General">
+        <dc:Bounds x="1022" y="602" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1003" y="645" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="209" y="220" />
+        <di:waypoint x="260" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="360" y="220" />
+        <di:waypoint x="415" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Spam_di" bpmnElement="Flow_Spam">
+        <di:waypoint x="440" y="245" />
+        <di:waypoint x="440" y="342" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="446" y="291" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Ham_di" bpmnElement="Flow_Ham">
+        <di:waypoint x="465" y="220" />
+        <di:waypoint x="520" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="485" y="202" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="620" y="220" />
+        <di:waypoint x="675" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_IT_di" bpmnElement="Flow_IT">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="520" />
+        <di:waypoint x="850" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="785" y="503" width="10" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_General_di" bpmnElement="Flow_General">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="620" />
+        <di:waypoint x="850" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="765" y="603" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Legal_di" bpmnElement="Flow_Legal">
+        <di:waypoint x="725" y="220" />
+        <di:waypoint x="850" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="776" y="202" width="27" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_End_Legal_di" bpmnElement="Flow_End_Legal">
+        <di:waypoint x="950" y="220" />
+        <di:waypoint x="1022" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_HR_di" bpmnElement="Flow_HR">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="320" />
+        <di:waypoint x="850" y="320" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="777" y="302" width="16" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_End_HR_di" bpmnElement="Flow_End_HR">
+        <di:waypoint x="950" y="320" />
+        <di:waypoint x="1022" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Finance_di" bpmnElement="Flow_Finance">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="420" />
+        <di:waypoint x="850" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="770" y="402" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_End_Finance_di" bpmnElement="Flow_End_Finance">
+        <di:waypoint x="950" y="420" />
+        <di:waypoint x="1022" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_End_IT_di" bpmnElement="Flow_End_IT">
+        <di:waypoint x="950" y="520" />
+        <di:waypoint x="1022" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_End_General_di" bpmnElement="Flow_End_General">
+        <di:waypoint x="950" y="620" />
+        <di:waypoint x="1022" y="620" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

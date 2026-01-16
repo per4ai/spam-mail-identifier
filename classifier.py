@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 from nltk.probability import FreqDist
 import seaborn as sns
 import ssl
+import re
 
 class SpamClassifier:
     def __init__(self, data_path='data/emails.csv'):
@@ -27,10 +28,10 @@ class SpamClassifier:
         self.df = None
         self.dataset_stats = {} # Store dynamic stats
         self.routing_rules = {
-            "Finance": ['invoice', 'payment', 'bank', 'dollar', 'money', 'account', 'budget', 'tax'],
-            "HR": ['resume', 'interview', 'hiring', 'job', 'candidate', 'salary', 'benefits'],
+            "Finance": ['invoice', 'payment', 'bank', 'dollar', 'account', 'budget', 'tax'],
+            "HR": ['resume', 'interview', 'hiring', 'candidate', 'salary', 'benefits'],
             "Legal": ['contract', 'legal', 'law', 'sue', 'agreement', 'compliance', 'gdpr', 'privacy', 'regulation'],
-            "IT": ['password', 'login', 'server', 'system', 'access', 'software', 'phishing', 'security', 'vpn']
+            "IT": ['password', 'login', 'server', 'software', 'phishing', 'security', 'vpn']
         }
         self._prepare_nltk()
         
@@ -318,16 +319,20 @@ class SpamClassifier:
         Returns department name and the list of keywords found.
         """
         text = str(text).lower()
-        found_keywords = []
+        best_dept = "General Operations"
+        best_matches = []
         
         # Check all departments
         for dept, keywords in self.routing_rules.items():
-            matches = [k for k in keywords if k in text]
-            if matches:
-                found_keywords.extend(matches)
-                return dept, found_keywords
-                
-        return "General Operations", []
+            # Use regex to match whole words only
+            matches = [k for k in keywords if re.search(r'\b' + re.escape(k) + r'\b', text)]
+            
+            # Select department with the most matching keywords
+            if len(matches) > len(best_matches):
+                best_matches = matches
+                best_dept = dept
+
+        return best_dept, best_matches
 
     def get_routing_rules_df(self):
         data = []
@@ -365,7 +370,7 @@ class SpamClassifier:
         words = [w[0] for w in top_50]
         counts = [w[1] for w in top_50]
         
-        fig_freq, ax_freq = plt.subplots(figsize=(10, 6))
+        fig_freq, ax_freq = plt.subplots(figsize=(8, 6))
         ax_freq.bar(words, counts, color='#10B981')
         ax_freq.set_title("Top 50 Most Frequent Tokens")
         ax_freq.set_ylabel("Frequency")

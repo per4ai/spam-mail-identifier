@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_GenericAgent" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Generic_Agent" isExecutable="false">
+
+    <!-- External Data Stores -->
+    <bpmn:dataStoreReference id="DS_LocalMemory" name="Local Memory (Vector DB)" />
+    <bpmn:dataStoreReference id="DS_Policies" name="Org Policies &amp; Vision" />
+
+    <!-- The Agent Container -->
+    <bpmn:subProcess id="SubProcess_Agent" name="Modern Agent (BDI + MCP Architecture)">
+
+      <bpmn:startEvent id="Agent_Start" name="Trigger Received">
+        <bpmn:outgoing>Flow_A1</bpmn:outgoing>
+      </bpmn:startEvent>
+
+      <bpmn:task id="Task_Context" name="Retrieve Context (Beliefs)">
+        <bpmn:documentation>Fetch conversation history and relevant policy constraints.</bpmn:documentation>
+        <bpmn:incoming>Flow_A1</bpmn:incoming>
+        <bpmn:outgoing>Flow_A2</bpmn:outgoing>
+        <bpmn:property id="Property_Context" name="__targetRef_placeholder" />
+        <bpmn:dataInputAssociation id="DataInputAssociation_Mem">
+          <bpmn:sourceRef>DS_LocalMemory</bpmn:sourceRef>
+          <bpmn:targetRef>Property_Context</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataInputAssociation id="DataInputAssociation_Pol">
+          <bpmn:sourceRef>DS_Policies</bpmn:sourceRef>
+          <bpmn:targetRef>Property_Context</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:task>
+
+      <bpmn:task id="Task_Reasoning" name="Reasoning Engine (LLM)">
+        <bpmn:documentation>Analyze Goal (Desire) and Formulate Plan (Intention).</bpmn:documentation>
+        <bpmn:incoming>Flow_A2</bpmn:incoming>
+        <bpmn:incoming>Flow_Tool_Return</bpmn:incoming>
+        <bpmn:outgoing>Flow_A3</bpmn:outgoing>
+      </bpmn:task>
+
+      <bpmn:exclusiveGateway id="Gateway_Action" name="Action Required?">
+        <bpmn:incoming>Flow_A3</bpmn:incoming>
+        <bpmn:outgoing>Flow_Use_Tool</bpmn:outgoing>
+        <bpmn:outgoing>Flow_Reply</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+
+      <!-- Tool Use Loop (Re-Act Pattern) -->
+      <bpmn:serviceTask id="Task_MCP" name="Call MCP Server (Tool)">
+        <bpmn:documentation>Execute external capability (Search, DB, API).</bpmn:documentation>
+        <bpmn:incoming>Flow_Use_Tool</bpmn:incoming>
+        <bpmn:outgoing>Flow_Tool_Return</bpmn:outgoing>
+      </bpmn:serviceTask>
+
+      <!-- Finalization -->
+      <bpmn:task id="Task_UpdateMem" name="Update Memory">
+        <bpmn:documentation>Store new beliefs and interaction history.</bpmn:documentation>
+        <bpmn:incoming>Flow_Reply</bpmn:incoming>
+        <bpmn:outgoing>Flow_A4</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="DataOutputAssociation_Mem">
+          <bpmn:targetRef>DS_LocalMemory</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:task>
+
+      <bpmn:endEvent id="Agent_End" name="Response Sent">
+        <bpmn:incoming>Flow_A4</bpmn:incoming>
+      </bpmn:endEvent>
+
+      <!-- Internal Flows -->
+      <bpmn:sequenceFlow id="Flow_A1" sourceRef="Agent_Start" targetRef="Task_Context" />
+      <bpmn:sequenceFlow id="Flow_A2" sourceRef="Task_Context" targetRef="Task_Reasoning" />
+      <bpmn:sequenceFlow id="Flow_A3" sourceRef="Task_Reasoning" targetRef="Gateway_Action" />
+
+      <bpmn:sequenceFlow id="Flow_Use_Tool" name="Need Info / Action" sourceRef="Gateway_Action" targetRef="Task_MCP" />
+      <bpmn:sequenceFlow id="Flow_Tool_Return" sourceRef="Task_MCP" targetRef="Task_Reasoning" />
+
+      <bpmn:sequenceFlow id="Flow_Reply" name="Goal Achieved" sourceRef="Gateway_Action" targetRef="Task_UpdateMem" />
+      <bpmn:sequenceFlow id="Flow_A4" sourceRef="Task_UpdateMem" targetRef="Agent_End" />
+
+    </bpmn:subProcess>
+
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_GenericAgent">
+    <bpmndi:BPMNPlane id="BPMNPlane_GenericAgent" bpmnElement="Process_Generic_Agent">
+
+      <!-- Data Stores -->
+      <bpmndi:BPMNShape id="DS_LocalMemory_di" bpmnElement="DS_LocalMemory">
+        <dc:Bounds x="300" y="80" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="290" y="135" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_Policies_di" bpmnElement="DS_Policies">
+        <dc:Bounds x="400" y="80" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="390" y="135" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- SubProcess -->
+      <bpmndi:BPMNShape id="SubProcess_Agent_di" bpmnElement="SubProcess_Agent" isExpanded="true">
+        <dc:Bounds x="160" y="200" width="850" height="350" />
+      </bpmndi:BPMNShape>
+
+      <!-- Internal Elements -->
+      <bpmndi:BPMNShape id="Agent_Start_di" bpmnElement="Agent_Start">
+        <dc:Bounds x="200" y="300" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="178" y="343" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_Context_di" bpmnElement="Task_Context">
+        <dc:Bounds x="290" y="278" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_Reasoning_di" bpmnElement="Task_Reasoning">
+        <dc:Bounds x="450" y="278" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Gateway_Action_di" bpmnElement="Gateway_Action" isMarkerVisible="true">
+        <dc:Bounds x="600" y="293" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="583" y="269" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_MCP_di" bpmnElement="Task_MCP">
+        <dc:Bounds x="680" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_UpdateMem_di" bpmnElement="Task_UpdateMem">
+        <dc:Bounds x="750" y="278" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Agent_End_di" bpmnElement="Agent_End">
+        <dc:Bounds x="920" y="300" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="901" y="343" width="75" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Internal Edges -->
+      <bpmndi:BPMNEdge id="Flow_A1_di" bpmnElement="Flow_A1">
+        <di:waypoint x="236" y="318" />
+        <di:waypoint x="290" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_A2_di" bpmnElement="Flow_A2">
+        <di:waypoint x="390" y="318" />
+        <di:waypoint x="450" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_A3_di" bpmnElement="Flow_A3">
+        <di:waypoint x="550" y="318" />
+        <di:waypoint x="600" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_Use_Tool_di" bpmnElement="Flow_Use_Tool">
+        <di:waypoint x="625" y="343" />
+        <di:waypoint x="625" y="440" />
+        <di:waypoint x="680" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="595" y="380" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_Tool_Return_di" bpmnElement="Flow_Tool_Return">
+        <di:waypoint x="730" y="480" />
+        <di:waypoint x="730" y="520" />
+        <di:waypoint x="500" y="520" />
+        <di:waypoint x="500" y="358" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_Reply_di" bpmnElement="Flow_Reply">
+        <di:waypoint x="650" y="318" />
+        <di:waypoint x="750" y="318" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="664" y="300" width="72" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_A4_di" bpmnElement="Flow_A4">
+        <di:waypoint x="850" y="318" />
+        <di:waypoint x="920" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Data Associations -->
+      <bpmndi:BPMNEdge id="DataInputAssociation_Mem_di" bpmnElement="DataInputAssociation_Mem">
+        <di:waypoint x="325" y="130" />
+        <di:waypoint x="340" y="278" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_Pol_di" bpmnElement="DataInputAssociation_Pol">
+        <di:waypoint x="425" y="130" />
+        <di:waypoint x="360" y="278" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_Mem_di" bpmnElement="DataOutputAssociation_Mem">
+        <di:waypoint x="800" y="278" />
+        <di:waypoint x="350" y="105" />
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

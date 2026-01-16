@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_SupervisorAgent" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Supervisor_Agent" isExecutable="false">
+
+    <!-- The Supervisor has Write Access to Policies -->
+    <bpmn:dataStoreReference id="DS_Policies_Master" name="Org Policies &amp; Vision (Master)" />
+    <bpmn:dataStoreReference id="DS_AuditLog" name="Global Audit Log" />
+
+    <!-- Human Interaction Annotation -->
+    <bpmn:textAnnotation id="Annotation_Human">
+      <bpmn:text>Human-in-the-loop (Governance): Updates Policies &amp; Reviews Logs</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_Human_Pol" sourceRef="DS_Policies_Master" targetRef="Annotation_Human" />
+    <bpmn:association id="Association_Human_Log" sourceRef="DS_AuditLog" targetRef="Annotation_Human" />
+
+    <bpmn:subProcess id="SubProcess_Supervisor" name="Supervisor Agent (Executive Controller)">
+
+      <bpmn:startEvent id="Sup_Start" name="Aggregated Reports Received">
+        <bpmn:outgoing>Flow_S1</bpmn:outgoing>
+      </bpmn:startEvent>
+
+      <bpmn:task id="Task_Compliance" name="Compliance Audit">
+        <bpmn:documentation>Check agent outputs against the Organization Vision Statement.</bpmn:documentation>
+        <bpmn:incoming>Flow_S1</bpmn:incoming>
+        <bpmn:outgoing>Flow_S2</bpmn:outgoing>
+        <bpmn:property id="Property_Comp" name="__targetRef_placeholder" />
+        <bpmn:dataInputAssociation id="DataInput_Pol">
+          <bpmn:sourceRef>DS_Policies_Master</bpmn:sourceRef>
+          <bpmn:targetRef>Property_Comp</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:task>
+
+      <bpmn:exclusiveGateway id="Gateway_Issues" name="Conflict or Violation?">
+        <bpmn:incoming>Flow_S2</bpmn:incoming>
+        <bpmn:outgoing>Flow_No_Issues</bpmn:outgoing>
+        <bpmn:outgoing>Flow_Issues</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+
+      <!-- Conflict Resolution Path -->
+      <bpmn:task id="Task_Arbitration" name="Arbitration Engine">
+        <bpmn:documentation>Resolve deadlocks between agents or correct tone.</bpmn:documentation>
+        <bpmn:incoming>Flow_Issues</bpmn:incoming>
+        <bpmn:outgoing>Flow_S3</bpmn:outgoing>
+      </bpmn:task>
+
+      <bpmn:task id="Task_PolicyUpdate" name="Inject Policy / Update Intent">
+        <bpmn:documentation>Dynamic update of seasonal policies based on issues found.</bpmn:documentation>
+        <bpmn:incoming>Flow_S3</bpmn:incoming>
+        <bpmn:outgoing>Flow_S4</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="DataOutput_Pol">
+          <bpmn:targetRef>DS_Policies_Master</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:task>
+
+      <bpmn:exclusiveGateway id="Gateway_Merge" name="">
+        <bpmn:incoming>Flow_No_Issues</bpmn:incoming>
+        <bpmn:incoming>Flow_S4</bpmn:incoming>
+        <bpmn:outgoing>Flow_S5</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+
+      <bpmn:task id="Task_Log" name="Log Decision">
+        <bpmn:incoming>Flow_S5</bpmn:incoming>
+        <bpmn:outgoing>Flow_S6</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="DataOutput_Log">
+          <bpmn:targetRef>DS_AuditLog</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:task>
+
+      <bpmn:endEvent id="Sup_End" name="Final Approval / Directive Sent">
+        <bpmn:incoming>Flow_S6</bpmn:incoming>
+      </bpmn:endEvent>
+
+      <!-- Flows -->
+      <bpmn:sequenceFlow id="Flow_S1" sourceRef="Sup_Start" targetRef="Task_Compliance" />
+      <bpmn:sequenceFlow id="Flow_S2" sourceRef="Task_Compliance" targetRef="Gateway_Issues" />
+
+      <bpmn:sequenceFlow id="Flow_No_Issues" name="Aligned" sourceRef="Gateway_Issues" targetRef="Gateway_Merge" />
+
+      <bpmn:sequenceFlow id="Flow_Issues" name="Conflict Detected" sourceRef="Gateway_Issues" targetRef="Task_Arbitration" />
+      <bpmn:sequenceFlow id="Flow_S3" sourceRef="Task_Arbitration" targetRef="Task_PolicyUpdate" />
+      <bpmn:sequenceFlow id="Flow_S4" sourceRef="Task_PolicyUpdate" targetRef="Gateway_Merge" />
+
+      <bpmn:sequenceFlow id="Flow_S5" sourceRef="Gateway_Merge" targetRef="Task_Log" />
+      <bpmn:sequenceFlow id="Flow_S6" sourceRef="Task_Log" targetRef="Sup_End" />
+
+    </bpmn:subProcess>
+
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Supervisor">
+    <bpmndi:BPMNPlane id="BPMNPlane_Supervisor" bpmnElement="Process_Supervisor_Agent">
+
+      <!-- Data Stores -->
+      <bpmndi:BPMNShape id="DS_Policies_Master_di" bpmnElement="DS_Policies_Master">
+        <dc:Bounds x="350" y="80" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="340" y="135" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_AuditLog_di" bpmnElement="DS_AuditLog">
+        <dc:Bounds x="850" y="80" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="840" y="135" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Annotation -->
+      <bpmndi:BPMNShape id="Annotation_Human_di" bpmnElement="Annotation_Human">
+        <dc:Bounds x="550" y="40" width="200" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_Human_Pol_di" bpmnElement="Association_Human_Pol">
+        <di:waypoint x="400" y="105" />
+        <di:waypoint x="550" y="65" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Human_Log_di" bpmnElement="Association_Human_Log">
+        <di:waypoint x="850" y="105" />
+        <di:waypoint x="750" y="65" />
+      </bpmndi:BPMNEdge>
+
+      <!-- SubProcess -->
+      <bpmndi:BPMNShape id="SubProcess_Supervisor_di" bpmnElement="SubProcess_Supervisor" isExpanded="true">
+        <dc:Bounds x="160" y="200" width="900" height="350" />
+      </bpmndi:BPMNShape>
+
+      <!-- Internal Elements -->
+      <bpmndi:BPMNShape id="Sup_Start_di" bpmnElement="Sup_Start">
+        <dc:Bounds x="200" y="300" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="178" y="343" width="81" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_Compliance_di" bpmnElement="Task_Compliance">
+        <dc:Bounds x="290" y="278" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Gateway_Issues_di" bpmnElement="Gateway_Issues" isMarkerVisible="true">
+        <dc:Bounds x="450" y="293" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="440" y="269" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_Arbitration_di" bpmnElement="Task_Arbitration">
+        <dc:Bounds x="550" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_PolicyUpdate_di" bpmnElement="Task_PolicyUpdate">
+        <dc:Bounds x="700" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Gateway_Merge_di" bpmnElement="Gateway_Merge" isMarkerVisible="true">
+        <dc:Bounds x="725" y="293" width="50" height="50" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_Log_di" bpmnElement="Task_Log">
+        <dc:Bounds x="820" y="278" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Sup_End_di" bpmnElement="Sup_End">
+        <dc:Bounds x="980" y="300" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="961" y="343" width="75" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Edges -->
+      <bpmndi:BPMNEdge id="Flow_S1_di" bpmnElement="Flow_S1">
+        <di:waypoint x="236" y="318" />
+        <di:waypoint x="290" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_S2_di" bpmnElement="Flow_S2">
+        <di:waypoint x="390" y="318" />
+        <di:waypoint x="450" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_No_Issues_di" bpmnElement="Flow_No_Issues">
+        <di:waypoint x="500" y="318" />
+        <di:waypoint x="725" y="318" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="590" y="300" width="38" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_Issues_di" bpmnElement="Flow_Issues">
+        <di:waypoint x="475" y="343" />
+        <di:waypoint x="475" y="440" />
+        <di:waypoint x="550" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="455" y="380" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_S3_di" bpmnElement="Flow_S3">
+        <di:waypoint x="650" y="440" />
+        <di:waypoint x="700" y="440" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_S4_di" bpmnElement="Flow_S4">
+        <di:waypoint x="750" y="400" />
+        <di:waypoint x="750" y="343" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_S5_di" bpmnElement="Flow_S5">
+        <di:waypoint x="775" y="318" />
+        <di:waypoint x="820" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Flow_S6_di" bpmnElement="Flow_S6">
+        <di:waypoint x="920" y="318" />
+        <di:waypoint x="980" y="318" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Data Associations -->
+      <bpmndi:BPMNEdge id="DataInput_Pol_di" bpmnElement="DataInput_Pol">
+        <di:waypoint x="375" y="130" />
+        <di:waypoint x="340" y="278" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutput_Pol_di" bpmnElement="DataOutput_Pol">
+        <di:waypoint x="750" y="400" />
+        <di:waypoint x="390" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutput_Log_di" bpmnElement="DataOutput_Log">
+        <di:waypoint x="870" y="278" />
+        <di:waypoint x="870" y="130" />
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

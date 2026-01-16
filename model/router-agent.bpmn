@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_RouterAgent" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Router_Agent" isExecutable="false">
+    <bpmn:startEvent id="Start_Router" name="Incoming Ham Received">
+      <bpmn:outgoing>Flow_Start_to_Validate</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:task id="Task_Validate_Input" name="Validate Input Format">
+      <bpmn:documentation>Check for malformed JSON, missing fields, or encoding errors.</bpmn:documentation>
+      <bpmn:incoming>Flow_Start_to_Validate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Validate_to_Gateway</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_Input_Valid" name="Valid?">
+      <bpmn:incoming>Flow_Validate_to_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Valid_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Valid_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="End_Invalid_Input" name="Discard / Error">
+      <bpmn:incoming>Flow_Valid_No</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="Task_NLTK_Check" name="NLTK Fast-Pass (MCP Tool)">
+      <bpmn:documentation>Verify Spam/Phishing status at high speed.</bpmn:documentation>
+      <bpmn:incoming>Flow_Valid_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_R2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:task id="Task_Reasoning_Router" name="Linguistic Fingerprinting (LLM)">
+      <bpmn:documentation>Analyze intent, sentiment, and metadata. Output: Dept + Confidence Score.</bpmn:documentation>
+      <bpmn:incoming>Flow_R2</bpmn:incoming>
+      <bpmn:outgoing>Flow_R3</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_Confidence" name="Confidence > 0.70?">
+      <bpmn:incoming>Flow_R3</bpmn:incoming>
+      <bpmn:outgoing>Flow_High_Conf</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Low_Conf</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="End_Direct_Route" name="Route to Department">
+      <bpmn:incoming>Flow_High_Conf</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:task id="Task_Escalate_Supervisor" name="Flag for Supervisor Arbitration">
+      <bpmn:incoming>Flow_Low_Conf</bpmn:incoming>
+      <bpmn:outgoing>Flow_R4</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:endEvent id="End_Escalation" name="Supervisor Triage">
+      <bpmn:incoming>Flow_R4</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Start_to_Validate" sourceRef="Start_Router" targetRef="Task_Validate_Input" />
+    <bpmn:sequenceFlow id="Flow_Validate_to_Gateway" sourceRef="Task_Validate_Input" targetRef="Gateway_Input_Valid" />
+    <bpmn:sequenceFlow id="Flow_Valid_Yes" name="Yes" sourceRef="Gateway_Input_Valid" targetRef="Task_NLTK_Check" />
+    <bpmn:sequenceFlow id="Flow_Valid_No" name="No" sourceRef="Gateway_Input_Valid" targetRef="End_Invalid_Input" />
+
+    <bpmn:sequenceFlow id="Flow_R2" sourceRef="Task_NLTK_Check" targetRef="Task_Reasoning_Router" />
+    <bpmn:sequenceFlow id="Flow_R3" sourceRef="Task_Reasoning_Router" targetRef="Gateway_Confidence" />
+    <bpmn:sequenceFlow id="Flow_High_Conf" name="Yes" sourceRef="Gateway_Confidence" targetRef="End_Direct_Route" />
+    <bpmn:sequenceFlow id="Flow_Low_Conf" name="No" sourceRef="Gateway_Confidence" targetRef="Task_Escalate_Supervisor" />
+    <bpmn:sequenceFlow id="Flow_R4" sourceRef="Task_Escalate_Supervisor" targetRef="End_Escalation" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_Router_Agent">
+      <bpmndi:BPMNShape id="Start_Router_di" bpmnElement="Start_Router">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="134" y="145" width="73" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Validate_Input_di" bpmnElement="Task_Validate_Input">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Input_Valid_di" bpmnElement="Gateway_Input_Valid" isMarkerVisible="true">
+        <dc:Bounds x="380" y="95" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="390" y="71" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Invalid_Input_di" bpmnElement="End_Invalid_Input">
+        <dc:Bounds x="387" y="200" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="368" y="243" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_NLTK_Check_di" bpmnElement="Task_NLTK_Check">
+        <dc:Bounds x="480" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Reasoning_Router_di" bpmnElement="Task_Reasoning_Router">
+        <dc:Bounds x="640" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Confidence_di" bpmnElement="Gateway_Confidence" isMarkerVisible="true">
+        <dc:Bounds x="805" y="95" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="796" y="65" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Direct_Route_di" bpmnElement="End_Direct_Route">
+        <dc:Bounds x="942" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="926" y="145" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Escalate_Supervisor_di" bpmnElement="Task_Escalate_Supervisor">
+        <dc:Bounds x="780" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Escalation_di" bpmnElement="End_Escalation">
+        <dc:Bounds x="942" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="917" y="295" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_to_Validate_di" bpmnElement="Flow_Start_to_Validate">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Validate_to_Gateway_di" bpmnElement="Flow_Validate_to_Gateway">
+        <di:waypoint x="340" y="120" />
+        <di:waypoint x="380" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Valid_Yes_di" bpmnElement="Flow_Valid_Yes">
+        <di:waypoint x="430" y="120" />
+        <di:waypoint x="480" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="446" y="102" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Valid_No_di" bpmnElement="Flow_Valid_No">
+        <di:waypoint x="405" y="145" />
+        <di:waypoint x="405" y="200" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="412" y="170" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R2_di" bpmnElement="Flow_R2">
+        <di:waypoint x="580" y="120" />
+        <di:waypoint x="640" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R3_di" bpmnElement="Flow_R3">
+        <di:waypoint x="740" y="120" />
+        <di:waypoint x="805" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_High_Conf_di" bpmnElement="Flow_High_Conf">
+        <di:waypoint x="855" y="120" />
+        <di:waypoint x="942" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="890" y="102" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Low_Conf_di" bpmnElement="Flow_Low_Conf">
+        <di:waypoint x="830" y="145" />
+        <di:waypoint x="830" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="838" y="185" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R4_di" bpmnElement="Flow_R4">
+        <di:waypoint x="880" y="270" />
+        <di:waypoint x="942" y="270" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
