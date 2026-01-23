@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Experiment" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Experiment" isExecutable="false">
+
+    <!-- Shared Ontology Data Store -->
+    <bpmn:dataStoreReference id="DS_Ontology" name="Shared Ontology" />
+
+    <bpmn:startEvent id="Start_Routed" name="Routed Email Received">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:task id="Task_Agent" name="Department Agent (LLM)">
+      <bpmn:documentation>Drafts response using shared ontology concepts. Refines based on Supervisor's critique.</bpmn:documentation>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:incoming>Flow_Retry</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:property id="Property_Agent" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInput_Agent">
+        <bpmn:sourceRef>DS_Ontology</bpmn:sourceRef>
+        <bpmn:targetRef>Property_Agent</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:task>
+
+    <bpmn:task id="Task_Supervisor" name="Supervisor Agent (LLM)">
+      <bpmn:documentation>Reviews output against safety guidelines and ontology constraints.</bpmn:documentation>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:property id="Property_Supervisor" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInput_Supervisor">
+        <bpmn:sourceRef>DS_Ontology</bpmn:sourceRef>
+        <bpmn:targetRef>Property_Supervisor</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_Approval" name="Approved?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_Approved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_Feedback" name="Generate Feedback (NLP)">
+      <bpmn:documentation>Constructs a natural language prompt referencing specific ontology violations.</bpmn:documentation>
+      <bpmn:incoming>Flow_Rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_Retry</bpmn:outgoing>
+      <bpmn:property id="Property_Feedback" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInput_Feedback">
+        <bpmn:sourceRef>DS_Ontology</bpmn:sourceRef>
+        <bpmn:targetRef>Property_Feedback</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:task>
+
+    <bpmn:endEvent id="End_Sent" name="Response Sent / Action Taken">
+      <bpmn:incoming>Flow_Approved</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_Routed" targetRef="Task_Agent" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Agent" targetRef="Task_Supervisor" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_Supervisor" targetRef="Gateway_Approval" />
+    <bpmn:sequenceFlow id="Flow_Approved" name="Yes" sourceRef="Gateway_Approval" targetRef="End_Sent" />
+    <bpmn:sequenceFlow id="Flow_Rejected" name="No" sourceRef="Gateway_Approval" targetRef="Task_Feedback" />
+    <bpmn:sequenceFlow id="Flow_Retry" name="Refinement Prompt" sourceRef="Task_Feedback" targetRef="Task_Agent" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Experiment">
+    <bpmndi:BPMNPlane id="BPMNPlane_Experiment" bpmnElement="Process_Experiment">
+
+      <!-- Data Store Shape -->
+      <bpmndi:BPMNShape id="DS_Ontology_di" bpmnElement="DS_Ontology">
+        <dc:Bounds x="425" y="-40" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="410" y="15" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Start_Routed_di" bpmnElement="Start_Routed">
+        <dc:Bounds x="150" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="130" y="143" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Agent_di" bpmnElement="Task_Agent">
+        <dc:Bounds x="240" y="78" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Supervisor_di" bpmnElement="Task_Supervisor">
+        <dc:Bounds x="400" y="78" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Approval_di" bpmnElement="Gateway_Approval" isMarkerVisible="true">
+        <dc:Bounds x="560" y="93" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="558" y="69" width="54" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Feedback_di" bpmnElement="Task_Feedback">
+        <dc:Bounds x="400" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Sent_di" bpmnElement="End_Sent">
+        <dc:Bounds x="670" y="100" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="650" y="143" width="77" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Flow Edges -->
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="186" y="118" />
+        <di:waypoint x="240" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="340" y="118" />
+        <di:waypoint x="400" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="500" y="118" />
+        <di:waypoint x="560" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Approved_di" bpmnElement="Flow_Approved">
+        <di:waypoint x="610" y="118" />
+        <di:waypoint x="670" y="118" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="631" y="100" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Rejected_di" bpmnElement="Flow_Rejected">
+        <di:waypoint x="585" y="143" />
+        <di:waypoint x="585" y="240" />
+        <di:waypoint x="500" y="240" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="592" y="189" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Retry_di" bpmnElement="Flow_Retry">
+        <di:waypoint x="400" y="240" />
+        <di:waypoint x="290" y="240" />
+        <di:waypoint x="290" y="158" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="300" y="220" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <!-- Data Associations -->
+      <bpmndi:BPMNEdge id="DataInput_Agent_di" bpmnElement="DataInput_Agent">
+        <di:waypoint x="425" y="-15" />
+        <di:waypoint x="290" y="-15" />
+        <di:waypoint x="290" y="78" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Supervisor_di" bpmnElement="DataInput_Supervisor">
+        <di:waypoint x="450" y="10" />
+        <di:waypoint x="450" y="78" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Feedback_di" bpmnElement="DataInput_Feedback">
+        <di:waypoint x="475" y="-15" />
+        <di:waypoint x="530" y="-15" />
+        <di:waypoint x="530" y="240" />
+        <di:waypoint x="500" y="240" />
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

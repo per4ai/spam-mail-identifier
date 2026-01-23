@@ -1,0 +1,19 @@
+Router Agent General Process Steps:
+
+1.  **Incoming Ham Received**: The process begins when the Router Agent receives an incoming message (Ham).
+
+2.  **Validate Input Format**: The agent checks the input for malformed JSON, missing fields, or encoding errors to ensure it can be processed.
+
+3.  **Input Validation Check**:
+    a. **Invalid**: If the input is invalid, the process ends with a "Discard / Error" status.
+    b. **Valid**: If the input is valid, the process proceeds to the next step.
+
+4.  **NLTK Fast-Pass (MCP Tool)**: A high-speed verification is performed using NLTK to check for spam or phishing status.
+
+5.  **Linguistic Fingerprinting (LLM)**: The agent analyzes the message's intent, sentiment, and metadata using an LLM to determine the appropriate department and assign a confidence score.
+
+6.  **Confidence Check**: The agent evaluates the confidence score of the classification (Threshold > 0.70).
+    a. **High Confidence**: If the confidence is high, the message is directly routed to the appropriate department.
+    b. **Low Confidence**: If the confidence is low, the message is flagged for supervisor arbitration.
+
+7.  **Supervisor Triage**: If flagged, the process ends by handing off the message to the Supervisor for triage and manual decision-making.

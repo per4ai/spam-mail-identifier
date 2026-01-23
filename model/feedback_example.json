@@ -1,0 +1,20 @@
+{
+  "feedback_id": "fb-2023-001",
+  "timestamp": "2023-10-27T10:00:00Z",
+  "status": "REJECTED",
+  "ontology_context": {
+    "domain": "CustomerService",
+    "concept": "Tone_Politeness",
+    "violation_code": "POL-005",
+    "reference_policy": "policy:communication/empathy_first"
+  },
+  "analysis": {
+    "critique": "The response uses an accusatory tone ('You failed to...'), which violates the 'Empathy First' principle defined in the shared ontology.",
+    "severity": "HIGH",
+    "detected_issues": [
+      "Accusatory Language",
+      "Lack of Apology"
+    ]
+  },
+  "refinement_prompt": "Rewrite the second paragraph to focus on the solution rather than the user's error. Use the 'Passive Voice for Errors' pattern from the ontology."
+}

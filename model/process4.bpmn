@@ -1,0 +1,391 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Process4" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Complete_System_With_DBs" isExecutable="false">
+    <bpmn:extensionElements />
+    <bpmn:dataStoreReference id="DS_OrgPolicies" name="Org Policies &#38; Vision" />
+    <bpmn:dataStoreReference id="DS_GlobalLog" name="Global Audit Log" />
+    <bpmn:dataStoreReference id="DS_VectorDB" name="Vector DB (Memory)" />
+    <bpmn:startEvent id="StartEvent_Email" name="Email Received">
+      <bpmn:outgoing>Flow_Start_to_SpamGuard</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Agent_SpamGuard" name="Spam Guard Agent">
+      <bpmn:incoming>Flow_Start_to_SpamGuard</bpmn:incoming>
+      <bpmn:outgoing>Flow_SpamGuard_to_Gateway</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_SpamCheck" name="Is Spam?">
+      <bpmn:incoming>Flow_SpamGuard_to_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Is_Spam</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Is_Ham</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_SpamFolder" name="Spam Folder">
+      <bpmn:incoming>Flow_Is_Spam</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Agent_Router" name="Router Agent">
+      <bpmn:incoming>Flow_Is_Ham</bpmn:incoming>
+      <bpmn:outgoing>Flow_Router_to_Gateway</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Department" name="Department?">
+      <bpmn:incoming>Flow_Router_to_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Dept_IT</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Dept_General</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Dept_Legal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Dept_HR</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Dept_Finance</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Agent_IT" name="IT Agent">
+      <bpmn:incoming>Flow_Dept_IT</bpmn:incoming>
+      <bpmn:outgoing>Flow_IT_to_Supervisor</bpmn:outgoing>
+      <bpmn:dataInputAssociation id="DataInput_Policies_IT">
+        <bpmn:sourceRef>DS_OrgPolicies</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="DataInput_Vector_IT">
+        <bpmn:sourceRef>DS_VectorDB</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutput_Vector_IT">
+        <bpmn:targetRef>DS_VectorDB</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Agent_General" name="General Agent">
+      <bpmn:incoming>Flow_Dept_General</bpmn:incoming>
+      <bpmn:outgoing>Flow_General_to_Supervisor</bpmn:outgoing>
+      <bpmn:dataInputAssociation id="DataInput_Policies_Gen">
+        <bpmn:sourceRef>DS_OrgPolicies</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="DataInput_Vector_Gen">
+        <bpmn:sourceRef>DS_VectorDB</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutput_Vector_Gen">
+        <bpmn:targetRef>DS_VectorDB</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Agent_Legal" name="Legal Agent">
+      <bpmn:incoming>Flow_Dept_Legal</bpmn:incoming>
+      <bpmn:outgoing>Flow_Legal_to_Supervisor</bpmn:outgoing>
+      <bpmn:dataInputAssociation id="DataInput_Policies_Leg">
+        <bpmn:sourceRef>DS_OrgPolicies</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="DataInput_Vector_Leg">
+        <bpmn:sourceRef>DS_VectorDB</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutput_Vector_Leg">
+        <bpmn:targetRef>DS_VectorDB</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Agent_HR" name="HR Agent">
+      <bpmn:incoming>Flow_Dept_HR</bpmn:incoming>
+      <bpmn:outgoing>Flow_HR_to_Supervisor</bpmn:outgoing>
+      <bpmn:dataInputAssociation id="DataInput_Policies_HR">
+        <bpmn:sourceRef>DS_OrgPolicies</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="DataInput_Vector_HR">
+        <bpmn:sourceRef>DS_VectorDB</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutput_Vector_HR">
+        <bpmn:targetRef>DS_VectorDB</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Agent_Finance" name="Finance Agent">
+      <bpmn:incoming>Flow_Dept_Finance</bpmn:incoming>
+      <bpmn:outgoing>Flow_Finance_to_Supervisor</bpmn:outgoing>
+      <bpmn:dataInputAssociation id="DataInput_Policies_Fin">
+        <bpmn:sourceRef>DS_OrgPolicies</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="DataInput_Vector_Fin">
+        <bpmn:sourceRef>DS_VectorDB</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutput_Vector_Fin">
+        <bpmn:targetRef>DS_VectorDB</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Agent_Supervisor" name="Supervisor Agent (Executive Controller)">
+      <bpmn:documentation>Focus: Organizational alignment, policy enforcement, and inter-agent arbitration.</bpmn:documentation>
+      <bpmn:incoming>Flow_IT_to_Supervisor</bpmn:incoming>
+      <bpmn:incoming>Flow_General_to_Supervisor</bpmn:incoming>
+      <bpmn:incoming>Flow_Legal_to_Supervisor</bpmn:incoming>
+      <bpmn:incoming>Flow_HR_to_Supervisor</bpmn:incoming>
+      <bpmn:incoming>Flow_Finance_to_Supervisor</bpmn:incoming>
+      <bpmn:outgoing>Flow_Supervisor_to_Final</bpmn:outgoing>
+      <bpmn:dataInputAssociation id="DataInput_Policies_Sup">
+        <bpmn:sourceRef>DS_OrgPolicies</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutput_Log_Sup">
+        <bpmn:targetRef>DS_GlobalLog</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Task_HumanReview" name="Human Review (Governance)">
+      <bpmn:documentation>Review logs and update policies.</bpmn:documentation>
+      <bpmn:dataInputAssociation id="DataInput_LogReview">
+        <bpmn:sourceRef>DS_GlobalLog</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutput_PolicyUpdate">
+        <bpmn:targetRef>DS_OrgPolicies</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_Approved" name="Approved &#38; Archived">
+      <bpmn:incoming>Flow_Supervisor_to_Final</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Start_to_SpamGuard" sourceRef="StartEvent_Email" targetRef="Agent_SpamGuard" />
+    <bpmn:sequenceFlow id="Flow_SpamGuard_to_Gateway" sourceRef="Agent_SpamGuard" targetRef="Gateway_SpamCheck" />
+    <bpmn:sequenceFlow id="Flow_Is_Spam" name="Yes" sourceRef="Gateway_SpamCheck" targetRef="EndEvent_SpamFolder" />
+    <bpmn:sequenceFlow id="Flow_Is_Ham" name="No" sourceRef="Gateway_SpamCheck" targetRef="Agent_Router" />
+    <bpmn:sequenceFlow id="Flow_Router_to_Gateway" sourceRef="Agent_Router" targetRef="Gateway_Department" />
+    <bpmn:sequenceFlow id="Flow_Dept_IT" name="IT" sourceRef="Gateway_Department" targetRef="Agent_IT" />
+    <bpmn:sequenceFlow id="Flow_Dept_General" name="General" sourceRef="Gateway_Department" targetRef="Agent_General" />
+    <bpmn:sequenceFlow id="Flow_Dept_Legal" name="Legal" sourceRef="Gateway_Department" targetRef="Agent_Legal" />
+    <bpmn:sequenceFlow id="Flow_Dept_HR" name="HR" sourceRef="Gateway_Department" targetRef="Agent_HR" />
+    <bpmn:sequenceFlow id="Flow_Dept_Finance" name="Finance" sourceRef="Gateway_Department" targetRef="Agent_Finance" />
+    <bpmn:sequenceFlow id="Flow_IT_to_Supervisor" sourceRef="Agent_IT" targetRef="Agent_Supervisor" />
+    <bpmn:sequenceFlow id="Flow_General_to_Supervisor" sourceRef="Agent_General" targetRef="Agent_Supervisor" />
+    <bpmn:sequenceFlow id="Flow_Legal_to_Supervisor" sourceRef="Agent_Legal" targetRef="Agent_Supervisor" />
+    <bpmn:sequenceFlow id="Flow_HR_to_Supervisor" sourceRef="Agent_HR" targetRef="Agent_Supervisor" />
+    <bpmn:sequenceFlow id="Flow_Finance_to_Supervisor" sourceRef="Agent_Finance" targetRef="Agent_Supervisor" />
+    <bpmn:sequenceFlow id="Flow_Supervisor_to_Final" sourceRef="Agent_Supervisor" targetRef="EndEvent_Approved" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process4">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process4" bpmnElement="Process_Complete_System_With_DBs">
+      <bpmndi:BPMNShape id="DS_OrgPolicies_di" bpmnElement="DS_OrgPolicies">
+        <dc:Bounds x="1050" y="80" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="135" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_GlobalLog_di" bpmnElement="DS_GlobalLog">
+        <dc:Bounds x="1150" y="80" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1140" y="135" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_VectorDB_di" bpmnElement="DS_VectorDB">
+        <dc:Bounds x="750" y="80" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="740" y="135" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_Email_di" bpmnElement="StartEvent_Email">
+        <dc:Bounds x="173" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="154" y="245" width="75" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_SpamGuard_di" bpmnElement="Agent_SpamGuard">
+        <dc:Bounds x="260" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_SpamCheck_di" bpmnElement="Gateway_SpamCheck" isMarkerVisible="true">
+        <dc:Bounds x="415" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="417" y="171" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_SpamFolder_di" bpmnElement="EndEvent_SpamFolder">
+        <dc:Bounds x="422" y="342" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="409" y="385" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_Router_di" bpmnElement="Agent_Router">
+        <dc:Bounds x="520" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Department_di" bpmnElement="Gateway_Department" isMarkerVisible="true">
+        <dc:Bounds x="675" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="669" y="171" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_IT_di" bpmnElement="Agent_IT">
+        <dc:Bounds x="850" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_General_di" bpmnElement="Agent_General">
+        <dc:Bounds x="850" y="600" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_Legal_di" bpmnElement="Agent_Legal">
+        <dc:Bounds x="850" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_HR_di" bpmnElement="Agent_HR">
+        <dc:Bounds x="850" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_Finance_di" bpmnElement="Agent_Finance">
+        <dc:Bounds x="850" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Agent_Supervisor_di" bpmnElement="Agent_Supervisor">
+        <dc:Bounds x="1100" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_HumanReview_di" bpmnElement="Task_HumanReview">
+        <dc:Bounds x="1100" y="-20" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Approved_di" bpmnElement="EndEvent_Approved">
+        <dc:Bounds x="1280" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1269" y="245" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DataInput_Policies_IT_di" bpmnElement="DataInput_Policies_IT">
+        <di:waypoint x="1060" y="130" />
+        <di:waypoint x="1060" y="520" />
+        <di:waypoint x="950" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Vector_IT_di" bpmnElement="DataInput_Vector_IT">
+        <di:waypoint x="760" y="130" />
+        <di:waypoint x="760" y="520" />
+        <di:waypoint x="850" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Policies_Gen_di" bpmnElement="DataInput_Policies_Gen">
+        <di:waypoint x="1070" y="130" />
+        <di:waypoint x="1070" y="620" />
+        <di:waypoint x="950" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Vector_Gen_di" bpmnElement="DataInput_Vector_Gen">
+        <di:waypoint x="755" y="130" />
+        <di:waypoint x="755" y="620" />
+        <di:waypoint x="850" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Policies_Leg_di" bpmnElement="DataInput_Policies_Leg">
+        <di:waypoint x="1050" y="105" />
+        <di:waypoint x="900" y="105" />
+        <di:waypoint x="900" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Vector_Leg_di" bpmnElement="DataInput_Vector_Leg">
+        <di:waypoint x="800" y="105" />
+        <di:waypoint x="880" y="105" />
+        <di:waypoint x="880" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutput_Vector_Leg_di" bpmnElement="DataOutput_Vector_Leg">
+        <di:waypoint x="920" y="200" />
+        <di:waypoint x="920" y="90" />
+        <di:waypoint x="800" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Policies_HR_di" bpmnElement="DataInput_Policies_HR">
+        <di:waypoint x="1050" y="115" />
+        <di:waypoint x="930" y="115" />
+        <di:waypoint x="930" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Vector_HR_di" bpmnElement="DataInput_Vector_HR">
+        <di:waypoint x="775" y="130" />
+        <di:waypoint x="775" y="320" />
+        <di:waypoint x="850" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Policies_Fin_di" bpmnElement="DataInput_Policies_Fin">
+        <di:waypoint x="1050" y="125" />
+        <di:waypoint x="940" y="125" />
+        <di:waypoint x="940" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Vector_Fin_di" bpmnElement="DataInput_Vector_Fin">
+        <di:waypoint x="765" y="130" />
+        <di:waypoint x="765" y="420" />
+        <di:waypoint x="850" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_Policies_Sup_di" bpmnElement="DataInput_Policies_Sup">
+        <di:waypoint x="1075" y="130" />
+        <di:waypoint x="1120" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutput_Log_Sup_di" bpmnElement="DataOutput_Log_Sup">
+        <di:waypoint x="1180" y="180" />
+        <di:waypoint x="1180" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInput_LogReview_di" bpmnElement="DataInput_LogReview">
+        <di:waypoint x="1175" y="80" />
+        <di:waypoint x="1175" y="60" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutput_PolicyUpdate_di" bpmnElement="DataOutput_PolicyUpdate">
+        <di:waypoint x="1125" y="60" />
+        <di:waypoint x="1075" y="80" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Start_to_SpamGuard_di" bpmnElement="Flow_Start_to_SpamGuard">
+        <di:waypoint x="209" y="220" />
+        <di:waypoint x="260" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SpamGuard_to_Gateway_di" bpmnElement="Flow_SpamGuard_to_Gateway">
+        <di:waypoint x="360" y="220" />
+        <di:waypoint x="415" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Is_Spam_di" bpmnElement="Flow_Is_Spam">
+        <di:waypoint x="440" y="245" />
+        <di:waypoint x="440" y="342" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="446" y="291" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Is_Ham_di" bpmnElement="Flow_Is_Ham">
+        <di:waypoint x="465" y="220" />
+        <di:waypoint x="520" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="485" y="202" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Router_to_Gateway_di" bpmnElement="Flow_Router_to_Gateway">
+        <di:waypoint x="620" y="220" />
+        <di:waypoint x="675" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Dept_IT_di" bpmnElement="Flow_Dept_IT">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="540" />
+        <di:waypoint x="850" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="725" y="523" width="10" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Dept_General_di" bpmnElement="Flow_Dept_General">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="640" />
+        <di:waypoint x="850" y="640" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="623" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Dept_Legal_di" bpmnElement="Flow_Dept_Legal">
+        <di:waypoint x="725" y="220" />
+        <di:waypoint x="850" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="786" y="202" width="27" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Dept_HR_di" bpmnElement="Flow_Dept_HR">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="340" />
+        <di:waypoint x="850" y="340" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="722" y="323" width="16" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Dept_Finance_di" bpmnElement="Flow_Dept_Finance">
+        <di:waypoint x="700" y="245" />
+        <di:waypoint x="700" y="440" />
+        <di:waypoint x="850" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="423" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_IT_to_Supervisor_di" bpmnElement="Flow_IT_to_Supervisor">
+        <di:waypoint x="950" y="540" />
+        <di:waypoint x="1025" y="540" />
+        <di:waypoint x="1025" y="220" />
+        <di:waypoint x="1100" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_General_to_Supervisor_di" bpmnElement="Flow_General_to_Supervisor">
+        <di:waypoint x="950" y="640" />
+        <di:waypoint x="1025" y="640" />
+        <di:waypoint x="1025" y="220" />
+        <di:waypoint x="1100" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Legal_to_Supervisor_di" bpmnElement="Flow_Legal_to_Supervisor">
+        <di:waypoint x="950" y="220" />
+        <di:waypoint x="1100" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_HR_to_Supervisor_di" bpmnElement="Flow_HR_to_Supervisor">
+        <di:waypoint x="950" y="340" />
+        <di:waypoint x="1025" y="340" />
+        <di:waypoint x="1025" y="220" />
+        <di:waypoint x="1100" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Finance_to_Supervisor_di" bpmnElement="Flow_Finance_to_Supervisor">
+        <di:waypoint x="950" y="440" />
+        <di:waypoint x="1025" y="440" />
+        <di:waypoint x="1025" y="220" />
+        <di:waypoint x="1100" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Supervisor_to_Final_di" bpmnElement="Flow_Supervisor_to_Final">
+        <di:waypoint x="1200" y="220" />
+        <di:waypoint x="1280" y="220" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

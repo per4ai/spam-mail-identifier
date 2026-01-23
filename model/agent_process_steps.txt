@@ -1,0 +1,17 @@
+Generic Department Agent Process Steps:
+
+1.  **Trigger Received**: The process initiates when the agent receives a trigger (e.g., a message or task).
+
+2.  **Retrieve Context (Beliefs)**: The agent fetches relevant context, including conversation history and policy constraints, from its Local Memory (Vector DB) and the "Org Policies & Vision" data store.
+
+3.  **Reasoning Engine (LLM)**: The agent analyzes the goal (Desire) and formulates a plan (Intention) using its reasoning engine.
+
+4.  **Action Required?**: The agent determines if an external action or tool usage is required.
+    a. **Need Info / Action**: If information or action is needed, the agent proceeds to call an external tool.
+    b. **Goal Achieved**: If the goal can be achieved without further external action, the agent proceeds to update its memory.
+
+5.  **Call MCP Server (Tool)**: (If Action Required) The agent executes an external capability (e.g., Search, DB query, API call) via the MCP Server. The results are then fed back into the Reasoning Engine.
+
+6.  **Update Memory**: Once the goal is achieved, the agent stores the new beliefs and interaction history back into its Local Memory.
+
+7.  **Response Sent**: The process concludes with the agent sending a response.

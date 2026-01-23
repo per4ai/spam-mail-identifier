@@ -1,0 +1,18 @@
+Supervisor Agent General Process Steps:
+
+1.  **Receive Agent Reports**: The process begins when the Supervisor receives aggregated reports or individual agent outputs for review.
+
+2.  **Compliance Audit**: The Supervisor checks the agent's actions against the master "Org Policies & Vision" data store to ensure alignment.
+
+3.  **Identify Conflicts**: It determines if there is a conflict, a policy violation, or a deviation from the desired organizational tone.
+
+4.  **Handle Conflicts (If Necessary)**:
+    a. **Arbitration**: If a conflict is detected, an arbitration engine resolves the issue. This could involve correcting an agent's response or resolving a deadlock between two agents.
+    b. **Policy Update**: Based on the conflict, the Supervisor can dynamically update or inject a new policy into the master "Org Policies & Vision" data store to adapt to new situations.
+
+5.  **Log Decision**: The final outcome, including any changes made, is recorded in a "Global Audit Log". This creates a permanent record of the decision-making process.
+
+6.  **Send Final Directive**: The Supervisor gives the final approval or sends a corrected directive back to the subordinate agents.
+
+**Human-in-the-Loop (Governance)**:
+A human operator can review the "Global Audit Log" and manually update the master "Org Policies & Vision" at any time, providing ultimate oversight and control.
