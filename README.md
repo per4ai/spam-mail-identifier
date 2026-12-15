@@ -20,6 +20,8 @@ A Gradio application to identify spam emails.
   <img width="605" height="321" alt="Skärmavbild 2026-07-01 kl  03 07 27" src="https://github.com/user-attachments/assets/becd972d-5545-4d88-97d1-ed24e9bac14b" />
 </p>
 
+ Testing in Collab, to application prototyp in Gradio.
+
 ## Features
 
 - Basic spam detection (placeholder logic currently).
